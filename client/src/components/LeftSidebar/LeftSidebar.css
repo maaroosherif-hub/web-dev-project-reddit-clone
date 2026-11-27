@@ -1,0 +1,125 @@
+/*
+  Left sidebar styles. Every class starts with "left-sidebar-".
+  Colours/sizes come from theme.css (Baher, B1); the second value in
+  var(--name, fallback) is used until that file exists.
+*/
+
+.left-sidebar {
+  position: sticky; /* stays in place while the page scrolls */
+  top: var(--navbar-height, 56px);
+  flex-shrink: 0;
+  width: var(--left-sidebar-width, 270px);
+  height: calc(100vh - var(--navbar-height, 56px)); /* full height under the navbar */
+  overflow-y: auto; /* its own scrollbar if the list is long */
+  padding: 12px;
+  border-right: 1px solid var(--color-border, #edeff1);
+  background: var(--color-bg, #ffffff);
+  box-sizing: border-box;
+}
+
+.left-sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border, #edeff1);
+}
+
+.left-sidebar-section:last-child {
+  border-bottom: none;
+}
+
+.left-sidebar-heading {
+  margin: 4px 12px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-text-secondary, #576f76);
+}
+
+/* One row in the menu (used for links AND the button). */
+.left-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px; /* easy to tap on phones */
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--color-text, #1c1c1c);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.left-sidebar-link:hover {
+  background: var(--color-bg-secondary, #f6f7f8);
+}
+
+/* The page you are currently on. */
+.left-sidebar-link-active {
+  background: var(--color-bg-hover, #e2e7e9);
+  font-weight: 600;
+}
+
+/* Make the <button> look exactly like the links. */
+.left-sidebar-button {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.left-sidebar-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.left-sidebar-icon-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-brand, #ff4500);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.left-sidebar-empty {
+  margin: 4px 12px;
+  font-size: 13px;
+  color: var(--color-text-secondary, #576f76);
+}
+
+.left-sidebar-backdrop {
+  display: none; /* only used on phones, see below */
+}
+
+/* ---- phones: the sidebar becomes a slide-in drawer ---- */
+@media (max-width: 767px) {
+  .left-sidebar {
+    position: fixed; /* taken out of the page, floats on top */
+    left: 0;
+    z-index: 90; /* above the page, below the navbar (100) */
+    width: 280px;
+    max-width: 85vw;
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+    transform: translateX(-100%); /* pushed fully off the left edge */
+    transition: transform 0.2s ease; /* animate the slide */
+  }
+
+  .left-sidebar-open {
+    transform: translateX(0); /* slide back in */
+  }
+
+  .left-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: var(--navbar-height, 56px) 0 0 0; /* everything under the navbar */
+    z-index: 80;
+    background: rgba(0, 0, 0, 0.4);
+  }
+}

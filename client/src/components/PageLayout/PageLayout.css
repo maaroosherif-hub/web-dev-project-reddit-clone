@@ -1,0 +1,39 @@
+/* Middle + right columns. Every class starts with "page-layout-". */
+
+.page-layout {
+  display: flex;
+  gap: 16px;
+  max-width: calc(var(--content-max-width, 756px) + var(--right-sidebar-width, 316px) + 16px);
+  margin: 0 auto; /* centre the columns in the free space */
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.page-layout-content {
+  flex: 1;
+  min-width: 0; /* lets long content shrink instead of overflowing */
+  max-width: var(--content-max-width, 756px);
+}
+
+.page-layout-aside {
+  flex-shrink: 0;
+  width: var(--right-sidebar-width, 316px);
+}
+
+/* Tablet and phone: no right column. */
+@media (max-width: 1199px) {
+  .page-layout-aside {
+    display: none;
+  }
+
+  .page-layout-content {
+    max-width: none;
+  }
+}
+
+/* Phone: less padding so content uses the full width. */
+@media (max-width: 767px) {
+  .page-layout {
+    padding: 8px;
+  }
+}
