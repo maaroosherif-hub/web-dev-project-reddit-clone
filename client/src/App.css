@@ -1,0 +1,10 @@
+/* The frame under the navbar: left sidebar + page. Classes start with "app-". */
+
+.app-body {
+  display: flex;
+}
+
+.app-main {
+  flex: 1; /* the page takes all the space next to the sidebar */
+  min-width: 0;
+}
