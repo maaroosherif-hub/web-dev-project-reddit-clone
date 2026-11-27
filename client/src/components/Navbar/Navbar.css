@@ -1,0 +1,159 @@
+/*
+  Navbar styles. Every class starts with "navbar-" so it can't clash with
+  other components.
+
+  Colours come from theme.css (Baher, B1). Until that file exists, the
+  second value inside var(--name, fallback) is used instead.
+*/
+
+.navbar {
+  position: sticky; /* stays at the top while the page scrolls */
+  top: 0;
+  z-index: 100; /* drawn above the page content */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 16px;
+  background: var(--color-bg, #ffffff);
+  border-bottom: 1px solid var(--color-border, #edeff1);
+  box-sizing: border-box;
+}
+
+/* ---- menu button (☰) ---- */
+.navbar-menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text, #1c1c1c);
+  cursor: pointer;
+}
+
+.navbar-menu-button:hover {
+  background: var(--color-bg-secondary, #f6f7f8);
+}
+
+/* ---- logo ---- */
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: var(--color-text, #1c1c1c);
+  text-decoration: none;
+}
+
+.navbar-logo-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-brand, #ff4500);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.navbar-logo-text {
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+
+/* ---- search bar ---- */
+.navbar-search {
+  position: relative; /* lets the icon sit inside the input */
+  flex: 1; /* takes all the free space in the middle */
+  min-width: 0; /* allows it to shrink on small phones */
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.navbar-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary, #576f76);
+  pointer-events: none; /* clicks go through to the input */
+}
+
+.navbar-search-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 16px 0 40px; /* room on the left for the icon */
+  border: 1px solid transparent;
+  border-radius: 999px; /* pill shape */
+  background: var(--color-bg-secondary, #eaedef);
+  color: var(--color-text, #1c1c1c);
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.navbar-search-input:hover {
+  background: var(--color-bg-hover, #e2e7e9);
+}
+
+.navbar-search-input:focus {
+  background: var(--color-bg, #ffffff);
+  border-color: var(--color-link, #0045ac);
+}
+
+/* ---- right side ---- */
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.navbar-login-button {
+  height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-brand, #ff4500);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.navbar-login-button:hover {
+  background: var(--color-brand-hover, #d93900);
+}
+
+/* ---- responsive ---- */
+
+/* Desktop (1200px+): the left sidebar is always visible, so no ☰ button. */
+@media (min-width: 1200px) {
+  .navbar-menu-button {
+    display: none;
+  }
+}
+
+/* Phones (up to 767px): tighter spacing, hide the logo text to save room. */
+@media (max-width: 767px) {
+  .navbar {
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .navbar-logo-text {
+    display: none;
+  }
+
+  .navbar-login-button {
+    padding: 0 12px;
+  }
+}
