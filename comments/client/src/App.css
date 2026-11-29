@@ -1,0 +1,40 @@
+/* Practice page only (fake post + toolbar). Not part of the Comments feature. */
+.app-devbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: #fff8e1;
+  border-bottom: 1px solid #f0d98c;
+  font-size: 13px;
+}
+
+.app-devbar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-post {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.app-post-meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin: 0 0 4px;
+}
+
+.app-post-title {
+  font-size: 22px;
+  margin: 0 0 8px;
+}
+
+.app-post-body {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 8px;
+}

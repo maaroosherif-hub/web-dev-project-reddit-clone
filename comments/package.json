@@ -1,0 +1,13 @@
+{
+  "name": "comments-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:tree": "node tests/testTree.js",
+    "test:wilson": "node tests/testWilson.js",
+    "test:model": "node tests/testModel.js"
+  },
+  "dependencies": {
+    "mongoose": "^9.13.1"
+  }
+}
