@@ -1,0 +1,32 @@
+/* Practice-app theme. The real values will come from Team 1's theme.css. */
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-text: #0f1a1c;
+  --color-text-muted: #576f76;
+  --color-border: #e5ebee;
+  --color-border-strong: #cbd5d9;
+  --color-primary: #0a449b;
+  --color-primary-hover: #083a85;
+  --color-button-ghost: #e5ebee;
+  --color-button-ghost-hover: #d4dde1;
+  --color-danger: #c4000a;
+  --color-mod: #008a10;
+  --color-avatar: #ff4500;
+
+  --comment-gutter: 28px;
+
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
