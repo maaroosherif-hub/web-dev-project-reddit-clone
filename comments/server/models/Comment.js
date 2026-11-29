@@ -38,9 +38,16 @@ const commentSchema = new mongoose.Schema(
 
     // The comment text. trim runs BEFORE required, so "   " becomes ""
     // and fails the required check.
+    // Required only while the comment is alive: when it's deleted or removed
+    // we erase the text (body = ''), and that must still save.
     body: {
       type: String,
-      required: true,
+      required: [
+        function () {
+          return !this.isDeleted && !this.isRemoved;
+        },
+        'Comment cannot be empty',
+      ],
       trim: true,
       maxlength: 10000,
     },

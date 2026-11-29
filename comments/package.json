@@ -5,9 +5,17 @@
   "scripts": {
     "test:tree": "node tests/testTree.js",
     "test:wilson": "node tests/testWilson.js",
-    "test:model": "node tests/testModel.js"
+    "test:model": "node tests/testModel.js",
+    "server": "node --env-file=server/.env server/index.js",
+    "dev:server": "node server/dev/devServer.js",
+    "test:api": "node tests/testApi.js"
   },
   "dependencies": {
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^11.4.0"
   }
 }

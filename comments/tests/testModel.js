@@ -63,3 +63,9 @@ check('index on { postId: 1, path: 1 }', hasIndex);
 const json = good.toJSON();
 check('toJSON has id (as a string)', typeof json.id === 'string');
 check('toJSON has no _id and no __v', !('_id' in json) && !('__v' in json));
+
+// 16. A deleted or removed comment may have an empty body (its text is erased)
+const deletedEmpty = new Comment({ postId: id(), author: id(), body: '', isDeleted: true });
+check('deleted comment with empty body passes', Object.keys(await errorsOf(deletedEmpty)).length === 0);
+const removedEmpty = new Comment({ postId: id(), author: id(), body: '', isRemoved: true });
+check('removed comment with empty body passes', Object.keys(await errorsOf(removedEmpty)).length === 0);

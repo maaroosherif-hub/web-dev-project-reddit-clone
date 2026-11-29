@@ -18,11 +18,14 @@ export function CommentItem({ comment, depth, viewer, actions }) {
   const [actionError, setActionError] = useState('');
 
   const isGone = comment.isDeleted || comment.isRemoved;
-  const isOwn = viewer.currentUser?.id === comment.author?.id;
+  // Both sides must exist: a logged-out viewer and a comment with no author
+  // would otherwise match (undefined === undefined).
+  const isOwn = Boolean(viewer.currentUser && comment.author) && viewer.currentUser.id === comment.author.id;
   const score = comment.upvotes - comment.downvotes;
 
   // What to show as the author and the text, depending on the comment's state.
-  const authorName = comment.isDeleted ? '[deleted]' : comment.author.username;
+  // The server sends author: null for deleted comments (and if the account is gone).
+  const authorName = comment.isDeleted || !comment.author ? '[deleted]' : comment.author.username;
   let bodyText = comment.body;
   if (comment.isRemoved) bodyText = '[removed]';
   else if (comment.isDeleted) bodyText = '[deleted]';
@@ -74,7 +77,7 @@ export function CommentItem({ comment, depth, viewer, actions }) {
     <div className="comment">
       <div className="comment-gutter">
         <div className={`comment-avatar${isGone ? ' comment-avatar--gone' : ''}`} aria-hidden="true">
-          {isGone ? '' : comment.author.username[0].toUpperCase()}
+          {isGone || !comment.author ? '' : authorName[0].toUpperCase()}
         </div>
         {/* The thread line: clicking it collapses this comment and its replies, like on Reddit. */}
         <button
