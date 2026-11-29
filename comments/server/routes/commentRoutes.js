@@ -1,0 +1,32 @@
+// ============================================================================
+// Comment routes: which URL + method runs which controller function, and
+// which middleware runs first.
+//
+//   METHOD  URL                              WHO
+//   GET     /api/posts/:postId/comments      anyone
+//   POST    /api/posts/:postId/comments      logged in
+//   PUT     /api/comments/:id                the author
+//   DELETE  /api/comments/:id                the author
+//   POST    /api/comments/:id/remove         a moderator of the community
+//
+// Mounted in app.js with  app.use('/api', commentRoutes)
+// ============================================================================
+import { Router } from 'express';
+import { requireAuth, optionalAuth } from '../middleware/auth.js';
+import {
+  getComments,
+  createComment,
+  updateComment,
+  deleteComment,
+  removeComment,
+} from '../controllers/commentController.js';
+
+const router = Router();
+
+router.get('/posts/:postId/comments', optionalAuth, getComments);
+router.post('/posts/:postId/comments', requireAuth, createComment);
+router.put('/comments/:id', requireAuth, updateComment);
+router.delete('/comments/:id', requireAuth, deleteComment);
+router.post('/comments/:id/remove', requireAuth, removeComment);
+
+export default router;

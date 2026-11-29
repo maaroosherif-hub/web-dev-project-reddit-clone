@@ -15,7 +15,8 @@ import {
   mockRemoveComment,
 } from './mock/commentsMock.js';
 
-export const USE_MOCK = true;
+// false = use the real Express API (start it first: npm run dev:server).
+export const USE_MOCK = false;
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -41,6 +42,12 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new Error(data?.message || `Request failed (${response.status})`);
   return data;
+}
+
+// PRACTICE ONLY: sample users' login tokens and post ids from the dev server.
+// The real app gets the token from Team 2's login instead.
+export async function getDevSession() {
+  return request('/api/dev/session');
 }
 
 // ------------------------------- Comments -------------------------------

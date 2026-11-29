@@ -38,3 +38,17 @@
   line-height: 1.5;
   margin: 0 0 8px;
 }
+
+.app-mode {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f0d98c;
+  font-weight: 600;
+}
+
+.app-setup {
+  max-width: 760px;
+  margin: 32px auto;
+  padding: 0 16px;
+  color: var(--color-text-muted);
+}
