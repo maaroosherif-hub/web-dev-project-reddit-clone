@@ -1,46 +1,29 @@
 # Reddit Clone
 
-A minimal Reddit clone built for the **CSE343 Web Development** course project (Fall 26), using the **MERN** stack.
-
-Users can sign up, create and join communities, create text / image / link posts, vote, write nested comments, search, and summarize posts with AI.
+A Reddit clone built for the **CSE343 Web Development** course project (Fall 26), using the **MERN** stack (MongoDB, Express, React, Node).
 
 ## Team
 
-| Area | Members | Folder |
+Each person owns one feature end to end (frontend + backend + database).
+
+| Team | Members | Features |
 |---|---|---|
-| Frontend | Omar, Baher | `client/` |
-| Database | Taher, Joe | `server/` (models) |
-| Backend | Etribby, Marwan | `server/` |
+| Team 1 | Omar, Baher | Posts, Comments |
+| Team 2 | Etribby, Marwan | Auth & Profiles, Search & AI |
+| Team 3 | Taher, Joe | Communities & Moderation, Voting & Feed |
+
+**Read [`docs/TEAM_PLAN.md`](docs/TEAM_PLAN.md) before writing any code.** It has the features, the rules and the order of work.
 
 ## Tech stack
 
-- **Frontend:** React (Vite), react-router, plain CSS, `fetch` + `async/await`
-- **Backend:** Node.js, Express, JWT auth, bcrypt
+- **Frontend:** React (Vite), react-router, plain CSS
+- **Backend:** Node.js, Express, JWT, bcrypt
 - **Database:** MongoDB with Mongoose
-- **API contract & docs:** Postman collection
+- **API docs:** Postman collection
 - **Image uploads:** Cloudinary
-
-## Project structure
-
-```
-client/   React frontend
-server/   Express backend (coming soon)
-docs/     Planning documents and briefs
-```
-
-## Running the frontend
-
-```bash
-cd client
-npm install
-npm run dev
-```
-
-Then open the URL Vite prints (usually http://localhost:5173).
 
 ## How we work
 
-- **Never push directly to `main`.** Create a branch per task, e.g. `feature/O2-navbar` or `feature/B1-theme`.
-- Open a **Pull Request** when the task is done and ask your teammate to review it.
-- All network calls from the frontend go through `client/src/api/api.js`.
-- Read [`docs/BAHER_FRONTEND_BRIEF.md`](docs/BAHER_FRONTEND_BRIEF.md) for the full frontend plan and conventions.
+- **Never push directly to `main`.** One branch per task: `feature/<feature>-<task>`.
+- Open a **pull request** and get it reviewed by your teammate before merging.
+- Commit only from your own GitHub account.
