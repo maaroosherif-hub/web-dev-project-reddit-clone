@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import path from 'node:path';
+import communityRoutes from './routes/communityRoutes.js';
 
 const app = express();
 
@@ -10,13 +12,34 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true });
 });
 
-// Feature routes go here, e.g. app.use('/api/communities', communityRoutes);
+// Feature routes. Each feature mounts its router here.
+app.use('/api/communities', communityRoutes);
+
+// A simple page for trying the API in the browser while developing.
+if (process.env.NODE_ENV !== 'production') {
+  app.use('/dev', express.static(path.join(import.meta.dirname, '../dev')));
+}
 
 app.use('/api', (req, res) => {
   res.status(404).json({ message: 'Not found' });
 });
 
 app.use((err, req, res, next) => {
+  // Mongoose: a schema rule failed (required, maxlength, match...). Send the first message.
+  if (err.name === 'ValidationError') {
+    return res.status(400).json({ message: Object.values(err.errors)[0].message });
+  }
+
+  // Mongoose: an id that isn't a valid ObjectId.
+  if (err.name === 'CastError') {
+    return res.status(400).json({ message: 'Invalid id' });
+  }
+
+  // Broken JSON in the request body.
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'Invalid JSON' });
+  }
+
   const status = err.status || 500;
   if (status === 500) console.error(err);
   res.status(status).json({ message: status === 500 ? 'Something went wrong' : err.message });
