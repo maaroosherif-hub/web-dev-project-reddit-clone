@@ -26,6 +26,12 @@ npm run dev
 
 Check it works: open http://localhost:5000/api/health, it should show `{"ok":true}`.
 
+## Mac users: port 5000
+
+macOS uses port 5000 for AirPlay Receiver, so requests to `localhost:5000` reach AirPlay instead of our server (you get a `403`).
+Either turn it off in System Settings → General → AirDrop & Handoff → AirPlay Receiver,
+or use another `PORT` in `.env` and set `VITE_API_URL` in the client to match.
+
 ## Folders
 
 ```
