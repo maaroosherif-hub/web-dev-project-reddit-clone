@@ -103,6 +103,16 @@ Fields:
 
 ## 4. API (Express, `server/src/routes/postRoutes.js`, `draftRoutes.js`, `uploadRoutes.js`)
 
+> **This section is a draft.** The contract the team must match is the **Posts folder in the team Postman collection** (TEAM_PLAN rule 3). It gets created in slice 1 and updated every slice after that. If this section and Postman ever disagree, Postman wins, and this file gets fixed.
+
+**Who relies on what** (tell them before changing any of these):
+
+| Teammate | Relies on |
+|---|---|
+| Team 3 (Voting & Feed) | the post response shape (for `PostCard` in feeds), and the `score` field they update |
+| Baher (Comments) | `post.community` (moderator checks) and `commentCount` |
+| Team 2 (Search, Profiles) | the text index on `title` + `body`, and the `author` field |
+
 Every route uses Taher's `devAuth` until Team 2's `requireAuth` exists. Then we swap them, which is a one-line change per router.
 
 | Method + URL | Who | Errors |
