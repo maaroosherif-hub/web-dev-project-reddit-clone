@@ -1,1 +1,28 @@
+/* Base styles for the whole app. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box; /* width includes padding and border: easier layouts */
+}
 
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+a {
+  color: var(--color-link);
+}
+
+img {
+  max-width: 100%; /* images never overflow their box (phones!) */
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 var(--space-3);
+}
