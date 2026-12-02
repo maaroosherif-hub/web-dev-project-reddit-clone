@@ -1,3 +1,25 @@
+import { Routes, Route } from 'react-router';
+import { HomePage } from './pages/HomePage/HomePage.jsx';
+import { CommunityPage } from './pages/CommunityPage/CommunityPage.jsx';
+import { PostPage } from './pages/PostPage/PostPage.jsx';
+import { CreatePostPage } from './pages/CreatePostPage/CreatePostPage.jsx';
+import { ProfilePage } from './pages/ProfilePage/ProfilePage.jsx';
+import { SearchPage } from './pages/SearchPage/SearchPage.jsx';
+import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage.jsx';
+
+// The map of the site: each Route says "this URL → this page".
+// ":name" is a variable part of the URL, read in the page with useParams().
+// "*" catches every URL not listed above → the 404 page.
 export default function App() {
-  return <h1>Reddit Clone is running</h1>;
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/r/:name" element={<CommunityPage />} />
+      <Route path="/r/:name/comments/:postId" element={<PostPage />} />
+      <Route path="/submit" element={<CreatePostPage />} />
+      <Route path="/u/:username" element={<ProfilePage />} />
+      <Route path="/search" element={<SearchPage />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
 }
