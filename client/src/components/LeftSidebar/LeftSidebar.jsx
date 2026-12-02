@@ -1,12 +1,29 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
+import { getMyCommunities } from '../../api/api.js';
 import './LeftSidebar.css';
 
 // The menu on the left.
 // Tablet/desktop: always visible. Phone: a drawer that slides in when isOpen.
 // isOpen / onClose come from App (the drawer state lives there).
-// communities: [{ id, name, iconUrl }] (real data from the server in Task 7).
-export function LeftSidebar({ isOpen, onClose, communities = [] }) {
+export function LeftSidebar({ isOpen, onClose }) {
+  // The communities the user joined: [{ id, name, iconUrl }], from the server.
+  const [communities, setCommunities] = useState([]);
+  const [error, setError] = useState('');
+
+  // Load the joined communities ONCE, after the sidebar first appears
+  // (the empty [] at the end means "run once").
+  useEffect(() => {
+    async function load() {
+      try {
+        setCommunities(await getMyCommunities());
+      } catch (err) {
+        setError(err.message); // e.g. server off → show a message, don't crash
+      }
+    }
+    load();
+  }, []);
+
   // Esc closes the drawer (cleanup removes the listener, like the Modal).
   useEffect(() => {
     if (!isOpen) return;
@@ -40,7 +57,9 @@ export function LeftSidebar({ isOpen, onClose, communities = [] }) {
 
         <div className="left-sidebar-section">
           <h2 className="left-sidebar-heading">Communities</h2>
-          {communities.length === 0 ? (
+          {error ? (
+            <p className="left-sidebar-empty">Couldn't load communities: {error}</p>
+          ) : communities.length === 0 ? (
             <p className="left-sidebar-empty">Communities you join show up here.</p>
           ) : (
             communities.map((community) => (

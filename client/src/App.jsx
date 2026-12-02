@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Routes, Route } from 'react-router';
 import { Navbar } from './components/Navbar/Navbar.jsx';
 import { LeftSidebar } from './components/LeftSidebar/LeftSidebar.jsx';
+import { DevUserBar } from './components/DevUserBar/DevUserBar.jsx';
 import { HomePage } from './pages/HomePage/HomePage.jsx';
 import { CommunityPage } from './pages/CommunityPage/CommunityPage.jsx';
 import { PostPage } from './pages/PostPage/PostPage.jsx';
@@ -23,6 +24,8 @@ export default function App() {
 
   return (
     <>
+      {/* DEV ONLY until Team 2's login exists: pick which test user you are. */}
+      {import.meta.env.DEV && <DevUserBar />}
       <Navbar onMenuClick={() => setIsDrawerOpen((open) => !open)} />
       <div className="app-body">
         <LeftSidebar isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
