@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { Routes, Route } from 'react-router';
+import { Navbar } from './components/Navbar/Navbar.jsx';
+import { LeftSidebar } from './components/LeftSidebar/LeftSidebar.jsx';
 import { HomePage } from './pages/HomePage/HomePage.jsx';
 import { CommunityPage } from './pages/CommunityPage/CommunityPage.jsx';
 import { PostPage } from './pages/PostPage/PostPage.jsx';
@@ -7,22 +10,37 @@ import { ProfilePage } from './pages/ProfilePage/ProfilePage.jsx';
 import { SearchPage } from './pages/SearchPage/SearchPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage.jsx';
 import { UiPreviewPage } from './pages/UiPreviewPage/UiPreviewPage.jsx';
+import './App.css';
 
-// The map of the site: each Route says "this URL → this page".
-// ":name" is a variable part of the URL, read in the page with useParams().
-// "*" catches every URL not listed above → the 404 page.
+// The page frame:
+//   Navbar on top, LeftSidebar on the left, the current page in <main>.
+// Navbar and LeftSidebar sit OUTSIDE <Routes>, so they stay on every page;
+// only the part inside <main> changes when the URL changes.
 export default function App() {
+  // Is the phone drawer open? This lives here, in the parent, because TWO
+  // children need it: Navbar opens it (☰), LeftSidebar shows and closes it.
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/r/:name" element={<CommunityPage />} />
-      <Route path="/r/:name/comments/:postId" element={<PostPage />} />
-      <Route path="/submit" element={<CreatePostPage />} />
-      <Route path="/u/:username" element={<ProfilePage />} />
-      <Route path="/search" element={<SearchPage />} />
-      {/* Dev-only page showing every UI piece (hidden in the deployed site). */}
-      {import.meta.env.DEV && <Route path="/dev/ui" element={<UiPreviewPage />} />}
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <>
+      <Navbar onMenuClick={() => setIsDrawerOpen((open) => !open)} />
+      <div className="app-body">
+        <LeftSidebar isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+        <main className="app-main">
+          {/* The map of the site: each Route says "this URL → this page". */}
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/r/:name" element={<CommunityPage />} />
+            <Route path="/r/:name/comments/:postId" element={<PostPage />} />
+            <Route path="/submit" element={<CreatePostPage />} />
+            <Route path="/u/:username" element={<ProfilePage />} />
+            <Route path="/search" element={<SearchPage />} />
+            {/* Dev-only page showing every UI piece (hidden in the deployed site). */}
+            {import.meta.env.DEV && <Route path="/dev/ui" element={<UiPreviewPage />} />}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </main>
+      </div>
+    </>
   );
 }

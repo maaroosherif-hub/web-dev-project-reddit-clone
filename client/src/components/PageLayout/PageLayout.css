@@ -1,0 +1,36 @@
+.page-layout {
+  display: flex;
+  gap: var(--space-4);
+  max-width: calc(var(--content-max-width) + var(--right-sidebar-width) + var(--space-4));
+  margin: 0 auto; /* centre the columns in the free space */
+  padding: var(--space-4);
+}
+
+.page-layout-content {
+  flex: 1;
+  min-width: 0; /* long content shrinks instead of overflowing */
+  max-width: var(--content-max-width);
+}
+
+.page-layout-aside {
+  flex-shrink: 0;
+  width: var(--right-sidebar-width);
+}
+
+/* Tablet and phone: no right column. */
+@media (max-width: 1199px) {
+  .page-layout-aside {
+    display: none;
+  }
+
+  .page-layout-content {
+    max-width: none;
+  }
+}
+
+/* Phone: less padding so content uses the full width. */
+@media (max-width: 767px) {
+  .page-layout {
+    padding: var(--space-2);
+  }
+}
