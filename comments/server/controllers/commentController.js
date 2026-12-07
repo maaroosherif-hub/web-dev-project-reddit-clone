@@ -18,6 +18,7 @@ import { wilsonScore } from '../utils/wilson.js';
 import { limitThread } from '../utils/limitThread.js';
 import { isModeratorOfPost } from '../utils/permissions.js';
 import { HttpError } from '../utils/httpError.js';
+import { moderateInBackground } from '../utils/moderation.js';
 
 const MAX_LENGTH = 10000;
 
@@ -30,7 +31,9 @@ const Post = () => mongoose.model('Post');
 // Same shape as the mock in client/src/api/mock/commentsMock.js.
 // myVote      = how the person ASKING voted: 1, -1, or 0 (no vote / logged out).
 // moreReplies = how many comments under this one were not sent yet ("N more replies").
-function toCommentJSON(comment, { myVote = 0, moreReplies = 0 } = {}) {
+// isMod       = the person asking moderates this community. Only moderators see
+//               the AI's flag and its reason; everyone else always gets isFlagged: false.
+function toCommentJSON(comment, { myVote = 0, moreReplies = 0, isMod = false } = {}) {
   const author = comment.author; // populated: { _id, username }, or null if the user no longer exists
   return {
     id: comment.id,
@@ -47,6 +50,8 @@ function toCommentJSON(comment, { myVote = 0, moreReplies = 0 } = {}) {
     isDeleted: comment.isDeleted,
     isRemoved: comment.isRemoved,
     isEdited: comment.isEdited,
+    isFlagged: isMod && comment.isFlagged,
+    flagReason: isMod ? comment.flagReason : '',
     createdAt: comment.createdAt,
     updatedAt: comment.updatedAt,
   };
@@ -100,6 +105,18 @@ async function findMyVotes(user, comments) {
   return new Map(votes.map((v) => [v.comment.toString(), v.value]));
 }
 
+// Does the logged-in user moderate this post's community? (false when logged out)
+async function viewerIsMod(req, postId) {
+  return req.user ? isModeratorOfPost(req.user.id, postId) : false;
+}
+
+// Moderator-only actions: throws 403 for everyone else.
+async function assertModerator(req, comment, verb) {
+  if (!(await isModeratorOfPost(req.user.id, comment.postId))) {
+    throw new HttpError(403, `Only moderators can ${verb} comments`);
+  }
+}
+
 function readSort(query) {
   const sort = query.sort ?? 'best';
   if (!SORTS[sort]) throw new HttpError(400, 'sort must be "best" or "new"');
@@ -147,8 +164,11 @@ export async function getComments(req, res) {
   const { visible, moreReplies } = limitThread(comments);
 
   const myVotes = await findMyVotes(req.user, visible);
+  const isMod = await viewerIsMod(req, postId);
   res.json(
-    visible.map((c) => toCommentJSON(c, { myVote: myVotes.get(c.id) ?? 0, moreReplies: moreReplies.get(c.id) ?? 0 }))
+    visible.map((c) =>
+      toCommentJSON(c, { myVote: myVotes.get(c.id) ?? 0, moreReplies: moreReplies.get(c.id) ?? 0, isMod })
+    )
   );
 }
 
@@ -170,7 +190,8 @@ export async function getReplies(req, res) {
   replies.sort(SORTS[sort]);
 
   const myVotes = await findMyVotes(req.user, replies);
-  res.json(replies.map((c) => toCommentJSON(c, { myVote: myVotes.get(c.id) ?? 0 })));
+  const isMod = await viewerIsMod(req, parent.postId);
+  res.json(replies.map((c) => toCommentJSON(c, { myVote: myVotes.get(c.id) ?? 0, isMod })));
 }
 
 // POST /api/posts/:postId/comments    body: { body, parentId? }
@@ -208,7 +229,10 @@ export async function createComment(req, res) {
   await Post().updateOne({ _id: postId }, { $inc: { commentCount: 1 } });
 
   await comment.populate('author', 'username');
-  res.status(201).json(toCommentJSON(comment, { myVote: 1 }));
+  res.status(201).json(toCommentJSON(comment, { myVote: 1, isMod: await viewerIsMod(req, postId) }));
+
+  // AFTER answering: the AI checks the comment in the background (utils/moderation.js).
+  moderateInBackground(comment);
 }
 
 // PUT /api/comments/:id    body: { body }
@@ -221,7 +245,15 @@ export async function updateComment(req, res) {
   comment.body = readBody(req.body?.body);
   comment.isEdited = true;
   await comment.save();
-  res.json(toCommentJSON(comment, { myVote: await findMyVote(req.user, comment._id) }));
+  res.json(
+    toCommentJSON(comment, {
+      myVote: await findMyVote(req.user, comment._id),
+      isMod: await viewerIsMod(req, comment.postId),
+    })
+  );
+
+  // New text = check it again (like Reddit's AutoModerator does on edits).
+  moderateInBackground(comment);
 }
 
 // DELETE /api/comments/:id
@@ -236,7 +268,12 @@ export async function deleteComment(req, res) {
     comment.body = '';
     await comment.save();
   }
-  res.json(toCommentJSON(comment, { myVote: await findMyVote(req.user, comment._id) }));
+  res.json(
+    toCommentJSON(comment, {
+      myVote: await findMyVote(req.user, comment._id),
+      isMod: await viewerIsMod(req, comment.postId),
+    })
+  );
 }
 
 // POST /api/comments/:id/remove
@@ -245,16 +282,32 @@ export async function removeComment(req, res) {
   const comment = await findCommentOr404(req.params.id);
 
   // The real security check: the SERVER asks the database who the moderators are.
-  if (!(await isModeratorOfPost(req.user.id, comment.postId))) {
-    throw new HttpError(403, 'Only moderators can remove comments');
-  }
+  await assertModerator(req, comment, 'remove');
 
   if (!comment.isRemoved) {
     comment.isRemoved = true;
     comment.body = '';
+    // Removing a flagged comment answers the flag: it leaves the review list.
+    comment.isFlagged = false;
+    comment.flagReason = '';
     await comment.save();
   }
-  res.json(toCommentJSON(comment, { myVote: await findMyVote(req.user, comment._id) }));
+  res.json(toCommentJSON(comment, { myVote: await findMyVote(req.user, comment._id), isMod: true }));
+}
+
+// POST /api/comments/:id/approve
+// Moderators only. "The AI was wrong, this comment is fine": clears the flag
+// and keeps the comment (Reddit's "Approve" button in the mod queue).
+export async function approveComment(req, res) {
+  const comment = await findCommentOr404(req.params.id);
+  await assertModerator(req, comment, 'approve');
+
+  if (comment.isFlagged) {
+    comment.isFlagged = false;
+    comment.flagReason = '';
+    await comment.save({ timestamps: false }); // approving is not an edit
+  }
+  res.json(toCommentJSON(comment, { myVote: await findMyVote(req.user, comment._id), isMod: true }));
 }
 
 // POST /api/comments/:id/vote    body: { value: 1 | 0 | -1 }
@@ -296,5 +349,5 @@ export async function voteComment(req, res) {
       'username'
     );
   }
-  res.json(toCommentJSON(updated, { myVote: value }));
+  res.json(toCommentJSON(updated, { myVote: value, isMod: await viewerIsMod(req, comment.postId) }));
 }

@@ -22,7 +22,15 @@ export async function seed() {
     { username: 'webdev_mod' },
   ]);
 
-  const community = await Community.create({ name: 'webdev', moderators: [mod._id] });
+  const community = await Community.create({
+    name: 'webdev',
+    moderators: [mod._id],
+    rules: [
+      { title: 'Be respectful', description: 'No insults, personal attacks or harassment. Criticise code, not people.' },
+      { title: 'No self-promotion or spam', description: 'No ads, referral links or posting your own product over and over.' },
+      { title: 'Stay on topic', description: 'Posts and comments must be about web development.' },
+    ],
+  });
   const post = await Post.create({ title: 'How I finally understood recursion', community: community._id, author: omar._id });
   const emptyPost = await Post.create({ title: 'A post with no comments', community: community._id, author: omar._id });
 

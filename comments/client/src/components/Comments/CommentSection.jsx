@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getComments, getReplies, createComment, updateComment, deleteComment, removeComment, voteComment } from '../../api/api.js';
+import {
+  getComments,
+  getReplies,
+  createComment,
+  updateComment,
+  deleteComment,
+  removeComment,
+  approveComment,
+  voteComment,
+} from '../../api/api.js';
 import { buildCommentTree } from '../../utils/buildCommentTree.js';
 import { applyVote } from '../../utils/applyVote.js';
 import { mergeReplies, countAllComments } from '../../utils/mergeReplies.js';
@@ -71,6 +80,7 @@ export function CommentSection({ postId, currentUser, isModerator = false }) {
     onEdit: async (commentId, body) => replaceComment(await updateComment(commentId, body)),
     onDelete: async (commentId) => replaceComment(await deleteComment(commentId)),
     onRemove: async (commentId) => replaceComment(await removeComment(commentId)),
+    onApprove: async (commentId) => replaceComment(await approveComment(commentId)),
     // Optimistic update: show the new vote AT ONCE (votes must feel instant, like
     // on Reddit), then replace it with the server's answer. If the server
     // refuses, put the old version back and let the error show.

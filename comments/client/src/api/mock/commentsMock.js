@@ -29,7 +29,7 @@ let comments = [
   { id: 'c9', postId: 'p1', parentId: 'c8', author: users.baher, body: 'Replying to a deleted comment still works, and this reply stays visible.', upvotes: 6, downvotes: 0, createdAt: hoursAgo(4) },
   { id: 'c10', postId: 'p1', parentId: null, author: users.omar, body: '', upvotes: 0, downvotes: 7, createdAt: hoursAgo(1), isRemoved: true },
   { id: 'c11', postId: 'p1', parentId: null, author: users.baher, body: 'Just posted this one, it has very few votes so Best puts it low and New puts it on top.', upvotes: 1, downvotes: 0, createdAt: hoursAgo(0.2) },
-].map((c) => ({ isDeleted: false, isRemoved: false, isEdited: false, isFlagged: false, ...c }));
+].map((c) => ({ isDeleted: false, isRemoved: false, isEdited: false, isFlagged: false, flagReason: '', ...c }));
 
 // Pretend the network takes a moment, so loading states are visible.
 const fakeDelay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -141,6 +141,17 @@ export async function mockRemoveComment(commentId, isModerator, currentUser) {
   const comment = findOrThrow(commentId);
   comment.isRemoved = true;
   comment.body = '';
+  return copy(comment, currentUser);
+}
+
+// POST /api/comments/:id/approve   (moderator clears the AI's flag)
+// The mock has no AI, so nothing is ever flagged; this only mirrors the endpoint.
+export async function mockApproveComment(commentId, isModerator, currentUser) {
+  await fakeDelay(300);
+  if (!isModerator) throw new Error('Only moderators can approve comments');
+  const comment = findOrThrow(commentId);
+  comment.isFlagged = false;
+  comment.flagReason = '';
   return copy(comment, currentUser);
 }
 

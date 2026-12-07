@@ -41,6 +41,8 @@ export function CommentItem({ comment, depth, viewer, actions }) {
   const canEdit = isOwn && !isGone;
   const canDelete = isOwn && !isGone;
   const canRemove = viewer.isModerator && !comment.isRemoved;
+  // The server only sends isFlagged: true to moderators, so this is false for everyone else.
+  const isFlagged = comment.isFlagged && !isGone;
   const canVote = Boolean(viewer.currentUser);
 
   // "N more replies" clicked: ask the section to load them.
@@ -61,6 +63,16 @@ export function CommentItem({ comment, depth, viewer, actions }) {
     setActionError('');
     try {
       await actions.onVote(comment.id, nextVote(myVote, clicked));
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  // Approve = "the AI was wrong". No confirm: it changes nothing anyone else sees.
+  async function runApprove() {
+    setActionError('');
+    try {
+      await actions.onApprove(comment.id);
     } catch (err) {
       setActionError(err.message);
     }
@@ -122,7 +134,15 @@ export function CommentItem({ comment, depth, viewer, actions }) {
           <span className={`comment-author${isOwn && !isGone ? ' comment-author--own' : ''}`}>{authorName}</span>
           <span className="comment-meta">· {timeAgo(comment.createdAt)}</span>
           {comment.isEdited && !isGone && <span className="comment-meta">· edited</span>}
+          {isFlagged && (
+            <span className="comment-flag" title="Flagged by the AI moderator for review">
+              🚩 Flagged
+            </span>
+          )}
         </header>
+
+        {/* Moderators only: why the AI flagged it (like Reddit's mod queue "reports"). */}
+        {isFlagged && comment.flagReason && <p className="comment-flag-reason">AI: {comment.flagReason}</p>}
 
         {isEditing ? (
           <CommentForm
@@ -184,6 +204,11 @@ export function CommentItem({ comment, depth, viewer, actions }) {
               onClick={() => runAction(actions.onDelete, 'Delete this comment? Replies will stay.')}
             >
               Delete
+            </button>
+          )}
+          {isFlagged && viewer.isModerator && (
+            <button type="button" className="comment-action comment-action--mod" onClick={() => runApprove()}>
+              Approve
             </button>
           )}
           {canRemove && (

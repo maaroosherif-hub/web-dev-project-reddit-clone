@@ -19,6 +19,9 @@ import { createApp } from '../app.js';
 import { seed } from './seed.js';
 
 process.env.JWT_SECRET ||= 'practice-secret-not-for-production';
+// The AI moderation service (comments-workspace/ai). If it isn't running,
+// comments still work; they just aren't checked. AI_URL= (empty) turns it off.
+process.env.AI_URL ??= 'http://localhost:8001';
 // Keep the downloaded MongoDB inside this project's node_modules, wherever
 // the command is started from, so it's only downloaded once.
 process.env.MONGOMS_DOWNLOAD_DIR ||= fileURLToPath(new URL('../../node_modules/.cache/mongodb-memory-server', import.meta.url));
