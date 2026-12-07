@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Reddit Clone — Comments API",
-    "description": "Comments feature (Baher). Five endpoints: read, create/reply, edit, delete (soft), moderator remove.\n\n**How to use:** start the API (`npm run dev:server` in comments-workspace), then run the folders in order (or Run collection). \"0. Setup\" saves the tokens and ids the other requests use. Every request has tests that check the status code.\n\n**Errors** always look like `{ \"message\": \"...\" }`. 400 = bad input, 401 = not logged in, 403 = logged in but not allowed, 404 = not found.\n\n**Comment shape:** `{ id, postId, parentId, depth, author: { id, username } | null, body, upvotes, downvotes, isDeleted, isRemoved, isEdited, createdAt, updatedAt }`",
+    "description": "Comments feature (Baher). Six endpoints: read, create/reply, edit, delete (soft), moderator remove, vote.\n\n**How to use:** start the API (`npm run dev:server` in comments-workspace), then run the folders in order (or Run collection). \"0. Setup\" saves the tokens and ids the other requests use. Every request has tests that check the status code.\n\n**Errors** always look like `{ \"message\": \"...\" }`. 400 = bad input, 401 = not logged in, 403 = logged in but not allowed, 404 = not found.\n\n**Comment shape:** `{ id, postId, parentId, depth, author: { id, username } | null, body, upvotes, downvotes, myVote, isDeleted, isRemoved, isEdited, createdAt, updatedAt }`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -74,7 +74,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"posts\": {\n    \"main\": \"6b0c84800477998d456388e1\",\n    \"empty\": \"6b0c84800477998d456388e2\"\n  },\n  \"viewers\": {\n    \"baher\": {\n      \"user\": {\n        \"id\": \"6b0c84800477998d456388db\",\n        \"username\": \"baher\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": false\n    },\n    \"omar\": {\n      \"user\": {\n        \"id\": \"6b0c84800477998d456388dc\",\n        \"username\": \"omar\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": false\n    },\n    \"moderator\": {\n      \"user\": {\n        \"id\": \"6b0c84800477998d456388df\",\n        \"username\": \"webdev_mod\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": true\n    }\n  }\n}"
+              "body": "{\n  \"posts\": {\n    \"main\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"empty\": \"6b16f7d7ab8aa2fdb0386f44\"\n  },\n  \"viewers\": {\n    \"baher\": {\n      \"user\": {\n        \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n        \"username\": \"baher\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": false\n    },\n    \"omar\": {\n      \"user\": {\n        \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n        \"username\": \"omar\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": false\n    },\n    \"moderator\": {\n      \"user\": {\n        \"id\": \"6b16f7d7ab8aa2fdb0386f41\",\n        \"username\": \"webdev_mod\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": true\n    }\n  }\n}"
             }
           ]
         }
@@ -82,7 +82,7 @@
     },
     {
       "name": "1. Read comments",
-      "description": "`GET /api/posts/:postId/comments?sort=best|new`\n\nAnyone can read (no login). Returns the FLAT list of comments with `parentId`; the frontend builds the tree with `buildCommentTree`. The server sorts: `best` = Wilson score lower bound (Reddit's Best), `new` = newest first. Deleted comments come back with `author: null` and `body: \"\"`.",
+      "description": "`GET /api/posts/:postId/comments?sort=best|new`\n\nAnyone can read (no login). Returns the FLAT list of comments with `parentId`; the frontend builds the tree with `buildCommentTree`. The server sorts: `best` = Wilson score lower bound (Reddit's Best), `new` = newest first. Deleted comments come back with `author: null` and `body: \"\"`. `myVote` is how the person asking voted (1, -1, or 0); send a token to get yours.",
       "item": [
         {
           "name": "Get comments (Best)",
@@ -159,7 +159,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "[\n  {\n    \"id\": \"6b0c84800477998d456388e3\",\n    \"postId\": \"6b0c84800477998d456388e1\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b0c84800477998d456388dc\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"This is a really clean way to explain recursion. The tree example finally made it click for me.\",\n    \"upvotes\": 48,\n    \"downvotes\": 2,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-11-29T15:01:04.557Z\"\n  },\n  {\n    \"id\": \"6b0c84800477998d456388e4\",\n    \"postId\": \"6b0c84800477998d456388e1\",\n    \"parentId\": \"6b0c84800477998d456388e3\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b0c84800477998d456388dd\",\n      \"username\": \"taher\"\n    },\n    \"body\": \"\",\n    \"upvotes\": 12,\n    \"downvotes\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": true,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-11-29T16:01:04.559Z\",\n    \"updatedAt\": \"2026-11-29T20:01:56.264Z\"\n  },\n  {\n    \"id\": \"6b0c84800477998d456388eb\",\n    \"postId\": \"6b0c84800477998d456388e1\",\n    \"parentId\": \"6b0c84800477998d456388ea\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b0c84800477998d456388db\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Replying to a deleted comment still works, and this reply stays visible.\",\n    \"upvotes\": 6,\n    \"downvotes\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-11-29T16:01:04.564Z\"\n  }\n]"
+              "body": "[\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f45\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"This is a really clean way to explain recursion. The tree example finally made it click for me.\",\n    \"upvotes\": 48,\n    \"downvotes\": 2,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T13:15:51.213Z\"\n  },\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f46\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": \"6b16f7d7ab8aa2fdb0386f45\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3f\",\n      \"username\": \"taher\"\n    },\n    \"body\": \"Same. Drawing the call stack helped me too.\",\n    \"upvotes\": 12,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T14:15:51.214Z\"\n  },\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f4d\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": \"6b16f7d7ab8aa2fdb0386f4c\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Replying to a deleted comment still works, and this reply stays visible.\",\n    \"upvotes\": 6,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T14:15:51.219Z\"\n  }\n]"
             }
           ]
         },
@@ -236,7 +236,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "[\n  {\n    \"id\": \"6b0c8c380477998d456388f0\",\n    \"postId\": \"6b0c84800477998d456388e1\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b0c84800477998d456388db\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"\",\n    \"upvotes\": 1,\n    \"downvotes\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": true,\n    \"isEdited\": true,\n    \"createdAt\": \"2026-11-29T20:34:00.661Z\",\n    \"updatedAt\": \"2026-11-29T20:34:00.686Z\"\n  },\n  {\n    \"id\": \"6b0c849b0477998d456388ef\",\n    \"postId\": \"6b0c84800477998d456388e1\",\n    \"parentId\": \"6b0c84920477998d456388ee\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b0c84800477998d456388db\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"A real reply\",\n    \"upvotes\": 1,\n    \"downvotes\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-11-29T20:01:31.361Z\",\n    \"updatedAt\": \"2026-11-29T20:01:31.361Z\"\n  },\n  {\n    \"id\": \"6b0c84920477998d456388ee\",\n    \"postId\": \"6b0c84800477998d456388e1\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": null,\n    \"body\": \"\",\n    \"upvotes\": 1,\n    \"downvotes\": 0,\n    \"isDeleted\": true,\n    \"isRemoved\": false,\n    \"isEdited\": true,\n    \"createdAt\": \"2026-11-29T20:01:22.752Z\",\n    \"updatedAt\": \"2026-11-29T20:01:33.944Z\"\n  }\n]"
+              "body": "[\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f4f\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Just posted this one, it has very few votes so Best puts it low and New puts it on top.\",\n    \"upvotes\": 1,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T18:03:51.220Z\"\n  },\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f4e\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"\",\n    \"upvotes\": 0,\n    \"downvotes\": 7,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": true,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T17:15:51.219Z\"\n  },\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f49\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": \"6b16f7d7ab8aa2fdb0386f48\",\n    \"depth\": 4,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"Exactly. No base case means the stack never stops growing.\",\n    \"upvotes\": 2,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T16:15:51.216Z\"\n  }\n]"
             }
           ]
         },
@@ -617,7 +617,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b0c8e880477998d456388f1\",\n  \"postId\": \"6b0c84800477998d456388e1\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b0c84800477998d456388db\",\n    \"username\": \"baher\"\n  },\n  \"body\": \"Hello from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-11-29T20:43:52.863Z\",\n  \"updatedAt\": \"2026-11-29T20:43:52.863Z\"\n}"
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n    \"username\": \"baher\"\n  },\n  \"body\": \"Hello from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.352Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.352Z\"\n}"
             }
           ]
         },
@@ -719,7 +719,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b0c8e880477998d456388f2\",\n  \"postId\": \"6b0c84800477998d456388e1\",\n  \"parentId\": \"6b0c8e880477998d456388f1\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b0c84800477998d456388dc\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"A reply from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-11-29T20:43:52.872Z\",\n  \"updatedAt\": \"2026-11-29T20:43:52.872Z\"\n}"
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f52\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"A reply from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.361Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.361Z\"\n}"
             }
           ]
         },
@@ -1215,7 +1215,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b0c8e880477998d456388f1\",\n  \"postId\": \"6b0c84800477998d456388e1\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b0c84800477998d456388db\",\n    \"username\": \"baher\"\n  },\n  \"body\": \"Edited from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": true,\n  \"createdAt\": \"2026-11-29T20:43:52.863Z\",\n  \"updatedAt\": \"2026-11-29T20:43:52.901Z\"\n}"
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n    \"username\": \"baher\"\n  },\n  \"body\": \"Edited from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": true,\n  \"createdAt\": \"2026-12-07T18:16:14.352Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.377Z\"\n}"
             }
           ]
         },
@@ -1460,7 +1460,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b0c8e880477998d456388f1\",\n  \"postId\": \"6b0c84800477998d456388e1\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": null,\n  \"body\": \"\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"isDeleted\": true,\n  \"isRemoved\": false,\n  \"isEdited\": true,\n  \"createdAt\": \"2026-11-29T20:43:52.863Z\",\n  \"updatedAt\": \"2026-11-29T20:43:52.911Z\"\n}"
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": null,\n  \"body\": \"\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": true,\n  \"isRemoved\": false,\n  \"isEdited\": true,\n  \"createdAt\": \"2026-12-07T18:16:14.352Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.388Z\"\n}"
             }
           ]
         },
@@ -1809,7 +1809,712 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b0c8e880477998d456388f2\",\n  \"postId\": \"6b0c84800477998d456388e1\",\n  \"parentId\": \"6b0c8e880477998d456388f1\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b0c84800477998d456388dc\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": true,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-11-29T20:43:52.872Z\",\n  \"updatedAt\": \"2026-11-29T20:43:52.930Z\"\n}"
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f52\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": true,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.361Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.406Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Vote",
+      "description": "`POST /api/comments/:id/vote`  body `{ \"value\": 1 | 0 | -1 }`\n\nLogin required. Send the vote you want to END UP with: `1` = upvote, `-1` = downvote, `0` = take your vote back. Sending the same value twice changes nothing, so a double-click can never count twice. Each user has at most one vote per comment (a unique index on user + comment in the `commentvotes` collection). The reply is the updated comment with its new `upvotes`, `downvotes` and your `myVote`.\n\nLike Reddit, a new comment starts with the author upvote, and that is a real vote the author can take back.",
+      "item": [
+        {
+          "name": "Create a comment to vote on",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"voteId\", pm.response.json().id);",
+                  "pm.test(\"Starts with the author upvote\", () => { const c = pm.response.json(); pm.expect(c.upvotes).to.eql(1); pm.expect(c.myVote).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/posts/{{postId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "posts",
+                "{{postId}}",
+                "comments"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_omar}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Vote on this comment\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/posts/{{postId}}/comments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "posts",
+                    "{{postId}}",
+                    "comments"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": \"Vote on this comment\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.409Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Upvote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"2 upvotes, myVote 1\", () => { const c = pm.response.json(); pm.expect(c.upvotes).to.eql(2); pm.expect(c.myVote).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "{{voteId}}",
+                "vote"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_baher}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "{{voteId}}",
+                    "vote"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 2,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.418Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Same upvote again (no double count)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Still 2 upvotes\", () => pm.expect(pm.response.json().upvotes).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "{{voteId}}",
+                "vote"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_baher}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "{{voteId}}",
+                    "vote"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 2,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.418Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Switch to downvote",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 up, 1 down, myVote -1\", () => { const c = pm.response.json(); pm.expect(c.upvotes).to.eql(1); pm.expect(c.downvotes).to.eql(1); pm.expect(c.myVote).to.eql(-1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "{{voteId}}",
+                "vote"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_baher}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "{{voteId}}",
+                    "vote"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": -1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 1,\n  \"myVote\": -1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.428Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Take the vote back",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 up, 0 down, myVote 0\", () => { const c = pm.response.json(); pm.expect(c.upvotes).to.eql(1); pm.expect(c.downvotes).to.eql(0); pm.expect(c.myVote).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "{{voteId}}",
+                "vote"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_baher}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "{{voteId}}",
+                    "vote"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.433Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "No login → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "{{voteId}}",
+                "vote"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "401 example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "{{voteId}}",
+                    "vote"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"You must be logged in\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Value 2 → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "{{voteId}}",
+                "vote"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_baher}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 example",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/{{voteId}}/vote",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "{{voteId}}",
+                    "vote"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"value\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"value must be 1, 0 or -1\"\n}"
             }
           ]
         }
@@ -1839,6 +2544,11 @@
     },
     {
       "key": "replyId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "voteId",
       "value": "",
       "type": "string"
     },

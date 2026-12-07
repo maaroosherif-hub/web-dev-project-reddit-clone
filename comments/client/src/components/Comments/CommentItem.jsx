@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CommentForm } from './CommentForm.jsx';
 import { CommentTree } from './CommentTree.jsx';
 import { timeAgo } from '../../utils/timeAgo.js';
+import { nextVote } from '../../utils/applyVote.js';
 
 // Total number of replies under a comment, at every depth (for "3 replies hidden").
 function countReplies(comment) {
@@ -22,6 +23,7 @@ export function CommentItem({ comment, depth, viewer, actions }) {
   // would otherwise match (undefined === undefined).
   const isOwn = Boolean(viewer.currentUser && comment.author) && viewer.currentUser.id === comment.author.id;
   const score = comment.upvotes - comment.downvotes;
+  const myVote = comment.myVote ?? 0; // 1 = I upvoted, -1 = I downvoted, 0 = no vote
 
   // What to show as the author and the text, depending on the comment's state.
   // The server sends author: null for deleted comments (and if the account is gone).
@@ -36,6 +38,17 @@ export function CommentItem({ comment, depth, viewer, actions }) {
   const canEdit = isOwn && !isGone;
   const canDelete = isOwn && !isGone;
   const canRemove = viewer.isModerator && !comment.isRemoved;
+  const canVote = Boolean(viewer.currentUser);
+
+  // ▲ or ▼ clicked: work out the new vote (click the same arrow again = take it back).
+  async function vote(clicked) {
+    setActionError('');
+    try {
+      await actions.onVote(comment.id, nextVote(myVote, clicked));
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
 
   // Runs a delete/remove action and shows its error under this comment if it fails.
   async function runAction(action, confirmText) {
@@ -111,11 +124,32 @@ export function CommentItem({ comment, depth, viewer, actions }) {
         )}
 
         <div className="comment-actions">
-          {/* Comment votes are a "go deeper" item: shown now, wired up later. */}
-          <span className="comment-score">
-            <button type="button" className="comment-icon-button" disabled aria-label="Upvote (coming later)">▲</button>
+          {/* Votes, like Reddit: the arrow you chose and the score turn orange (up) or blue (down).
+              aria-pressed tells screen readers which arrow is "on". */}
+          <span className={`comment-score${myVote === 1 ? ' comment-score--up' : ''}${myVote === -1 ? ' comment-score--down' : ''}`}>
+            <button
+              type="button"
+              className="comment-icon-button comment-vote-up"
+              aria-label="Upvote"
+              aria-pressed={myVote === 1}
+              title={canVote ? 'Upvote' : 'Log in to vote'}
+              disabled={!canVote}
+              onClick={() => vote(1)}
+            >
+              ▲
+            </button>
             <span>{score}</span>
-            <button type="button" className="comment-icon-button" disabled aria-label="Downvote (coming later)">▼</button>
+            <button
+              type="button"
+              className="comment-icon-button comment-vote-down"
+              aria-label="Downvote"
+              aria-pressed={myVote === -1}
+              title={canVote ? 'Downvote' : 'Log in to vote'}
+              disabled={!canVote}
+              onClick={() => vote(-1)}
+            >
+              ▼
+            </button>
           </span>
           {canReply && (
             <button type="button" className="comment-action" onClick={() => setIsReplying(true)}>

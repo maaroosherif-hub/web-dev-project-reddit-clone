@@ -13,6 +13,8 @@
   --color-danger: #c4000a;
   --color-mod: #008a10;
   --color-avatar: #ff4500;
+  --color-upvote: #d93900; /* Reddit orange, a bit darker so the number stays readable on white */
+  --color-downvote: #6a5cff; /* Reddit's downvote blue */
 
   --comment-gutter: 28px;
 

@@ -13,6 +13,7 @@ import {
   mockUpdateComment,
   mockDeleteComment,
   mockRemoveComment,
+  mockVoteComment,
 } from './mock/commentsMock.js';
 
 // false = use the real Express API (start it first: npm run dev:server).
@@ -53,7 +54,7 @@ export async function getDevSession() {
 // ------------------------------- Comments -------------------------------
 
 export async function getComments(postId, sort = 'best') {
-  if (USE_MOCK) return mockGetComments(postId, sort);
+  if (USE_MOCK) return mockGetComments(postId, sort, mockSession.user);
   return request(`/api/posts/${postId}/comments?sort=${sort}`);
 }
 
@@ -79,6 +80,15 @@ export async function deleteComment(commentId) {
 }
 
 export async function removeComment(commentId) {
-  if (USE_MOCK) return mockRemoveComment(commentId, mockSession.isModerator);
+  if (USE_MOCK) return mockRemoveComment(commentId, mockSession.isModerator, mockSession.user);
   return request(`/api/comments/${commentId}/remove`, { method: 'POST' });
+}
+
+// value: 1 = upvote, -1 = downvote, 0 = take the vote back.
+export async function voteComment(commentId, value) {
+  if (USE_MOCK) return mockVoteComment(commentId, value, mockSession.user);
+  return request(`/api/comments/${commentId}/vote`, {
+    method: 'POST',
+    body: JSON.stringify({ value }),
+  });
 }

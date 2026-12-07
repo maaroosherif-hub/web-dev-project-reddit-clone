@@ -6,6 +6,7 @@
     "test:tree": "node tests/testTree.js",
     "test:wilson": "node tests/testWilson.js",
     "test:model": "node tests/testModel.js",
+    "test:vote": "node tests/testVote.js",
     "server": "node --env-file=server/.env server/index.js",
     "dev:server": "node server/dev/devServer.js",
     "test:api": "node tests/testApi.js"

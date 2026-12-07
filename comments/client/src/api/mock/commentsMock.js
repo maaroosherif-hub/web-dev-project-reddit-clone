@@ -49,8 +49,13 @@ const sorters = {
   new: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
 };
 
+// Who voted what: "userId:commentId" → 1 or -1 (like the CommentVote collection).
+const votes = new Map();
+const voteKey = (user, commentId) => `${user.id}:${commentId}`;
+
 // Return copies, never the stored objects, like a real server sending JSON.
-const copy = (c) => ({ ...c });
+// myVote is worked out for the person asking, like the real server does.
+const copy = (c, currentUser = null) => ({ ...c, myVote: currentUser ? votes.get(voteKey(currentUser, c.id)) ?? 0 : 0 });
 
 function findOrThrow(commentId) {
   const comment = comments.find((c) => c.id === commentId);
@@ -61,13 +66,13 @@ function findOrThrow(commentId) {
 // --------------------------- the "endpoints" ---------------------------
 
 // GET /api/posts/:postId/comments?sort=best|new
-export async function mockGetComments(postId, sort = 'best') {
+export async function mockGetComments(postId, sort = 'best', currentUser = null) {
   await fakeDelay();
   if (postId === 'p-error') throw new Error('Could not load comments. Please try again.');
   return comments
     .filter((c) => c.postId === postId)
     .sort(sorters[sort] ?? sorters.best)
-    .map(copy);
+    .map((c) => copy(c, currentUser));
 }
 
 // POST /api/posts/:postId/comments   body: { body, parentId }
@@ -97,7 +102,8 @@ export async function mockCreateComment(postId, body, parentId, currentUser) {
     createdAt: new Date().toISOString(),
   };
   comments.push(comment);
-  return copy(comment);
+  votes.set(voteKey(currentUser, comment.id), 1); // your own upvote is a real vote
+  return copy(comment, currentUser);
 }
 
 // PUT /api/comments/:id   body: { body }
@@ -110,7 +116,7 @@ export async function mockUpdateComment(commentId, body, currentUser) {
   if (!text) throw new Error('Comment cannot be empty');
   comment.body = text;
   comment.isEdited = true;
-  return copy(comment);
+  return copy(comment, currentUser);
 }
 
 // DELETE /api/comments/:id   (soft delete by the author)
@@ -120,15 +126,30 @@ export async function mockDeleteComment(commentId, currentUser) {
   if (comment.author.id !== currentUser?.id) throw new Error('You can only delete your own comments');
   comment.isDeleted = true;
   comment.body = ''; // the text is really erased, not just hidden
-  return copy(comment);
+  return copy(comment, currentUser);
 }
 
 // POST /api/comments/:id/remove   (moderator removal)
-export async function mockRemoveComment(commentId, isModerator) {
+export async function mockRemoveComment(commentId, isModerator, currentUser) {
   await fakeDelay(300);
   if (!isModerator) throw new Error('Only moderators can remove comments');
   const comment = findOrThrow(commentId);
   comment.isRemoved = true;
   comment.body = '';
-  return copy(comment);
+  return copy(comment, currentUser);
+}
+
+// POST /api/comments/:id/vote   body: { value: 1 | 0 | -1 }
+export async function mockVoteComment(commentId, value, currentUser) {
+  await fakeDelay(200);
+  if (!currentUser) throw new Error('You must be logged in to vote');
+  if (![1, 0, -1].includes(value)) throw new Error('value must be 1, 0 or -1');
+  const comment = findOrThrow(commentId);
+  const key = voteKey(currentUser, commentId);
+  const old = votes.get(key) ?? 0;
+  comment.upvotes += Number(value === 1) - Number(old === 1);
+  comment.downvotes += Number(value === -1) - Number(old === -1);
+  if (value === 0) votes.delete(key);
+  else votes.set(key, value);
+  return copy(comment, currentUser);
 }
