@@ -14,6 +14,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 // The models must be registered before a request uses them.
 import './models/Comment.js';
+import './models/CommentVote.js';
 import './models/stubs/User.js';
 import './models/stubs/Community.js';
 import './models/stubs/Post.js';

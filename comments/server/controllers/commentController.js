@@ -13,6 +13,7 @@
 // ============================================================================
 import mongoose from 'mongoose';
 import Comment from '../models/Comment.js';
+import CommentVote from '../models/CommentVote.js';
 import { wilsonScore } from '../utils/wilson.js';
 import { isModeratorOfPost } from '../utils/permissions.js';
 import { HttpError } from '../utils/httpError.js';
@@ -26,7 +27,8 @@ const Post = () => mongoose.model('Post');
 
 // Turns a comment from the database into what the frontend gets.
 // Same shape as the mock in client/src/api/mock/commentsMock.js.
-function toCommentJSON(comment) {
+// myVote = how the person ASKING voted: 1, -1, or 0 (no vote / logged out).
+function toCommentJSON(comment, myVote = 0) {
   const author = comment.author; // populated: { _id, username }, or null if the user no longer exists
   return {
     id: comment.id,
@@ -38,6 +40,7 @@ function toCommentJSON(comment) {
     body: comment.body,
     upvotes: comment.upvotes,
     downvotes: comment.downvotes,
+    myVote,
     isDeleted: comment.isDeleted,
     isRemoved: comment.isRemoved,
     isEdited: comment.isEdited,
@@ -79,6 +82,25 @@ function assertOwner(comment, user, verb) {
   }
 }
 
+// How this user voted on one comment: 1, -1, or 0.
+async function findMyVote(user, commentId) {
+  if (!user) return 0;
+  const vote = await CommentVote.findOne({ user: user.id, comment: commentId });
+  return vote ? vote.value : 0;
+}
+
+// How the two counters change when a vote goes from `before` to `after`.
+// Each of before/after is 1, -1 or 0. Examples:
+//   0 → 1   : { upvotes: +1, downvotes:  0 }   new upvote
+//   1 → 0   : { upvotes: -1, downvotes:  0 }   upvote taken back
+//   1 → -1  : { upvotes: -1, downvotes: +1 }   switched sides
+export function voteDelta(before, after) {
+  return {
+    upvotes: Number(after === 1) - Number(before === 1),
+    downvotes: Number(after === -1) - Number(before === -1),
+  };
+}
+
 // How each sort order compares two comments. Ties go to the newer comment.
 const newestFirst = (a, b) => b.createdAt - a.createdAt;
 const SORTS = {
@@ -103,7 +125,16 @@ export async function getComments(req, res) {
   // Sorting the flat list sorts every level of the tree, because
   // buildCommentTree keeps the order it receives.
   comments.sort(SORTS[sort]);
-  res.json(comments.map(toCommentJSON));
+
+  // If someone is logged in, ONE more query gets all their votes on this thread,
+  // so each arrow can be coloured. A Map gives instant lookup by comment id.
+  let myVotes = new Map();
+  if (req.user) {
+    const votes = await CommentVote.find({ user: req.user.id, comment: { $in: comments.map((c) => c._id) } });
+    myVotes = new Map(votes.map((v) => [v.comment.toString(), v.value]));
+  }
+
+  res.json(comments.map((c) => toCommentJSON(c, myVotes.get(c.id) ?? 0)));
 }
 
 // POST /api/posts/:postId/comments    body: { body, parentId? }
@@ -134,12 +165,14 @@ export async function createComment(req, res) {
     body: text,
     upvotes: 1, // like Reddit, your comment starts with your own upvote
   });
+  // ...and that upvote is a REAL vote: your arrow shows orange, and you can take it back.
+  await CommentVote.create({ user: req.user.id, comment: comment._id, value: 1 });
 
   // $inc is atomic: two people commenting at the same moment both get counted.
   await Post().updateOne({ _id: postId }, { $inc: { commentCount: 1 } });
 
   await comment.populate('author', 'username');
-  res.status(201).json(toCommentJSON(comment));
+  res.status(201).json(toCommentJSON(comment, 1));
 }
 
 // PUT /api/comments/:id    body: { body }
@@ -152,7 +185,7 @@ export async function updateComment(req, res) {
   comment.body = readBody(req.body?.body);
   comment.isEdited = true;
   await comment.save();
-  res.json(toCommentJSON(comment));
+  res.json(toCommentJSON(comment, await findMyVote(req.user, comment._id)));
 }
 
 // DELETE /api/comments/:id
@@ -167,7 +200,7 @@ export async function deleteComment(req, res) {
     comment.body = '';
     await comment.save();
   }
-  res.json(toCommentJSON(comment));
+  res.json(toCommentJSON(comment, await findMyVote(req.user, comment._id)));
 }
 
 // POST /api/comments/:id/remove
@@ -185,5 +218,47 @@ export async function removeComment(req, res) {
     comment.body = '';
     await comment.save();
   }
-  res.json(toCommentJSON(comment));
+  res.json(toCommentJSON(comment, await findMyVote(req.user, comment._id)));
+}
+
+// POST /api/comments/:id/vote    body: { value: 1 | 0 | -1 }
+// Logged-in users only. The client sends the vote it WANTS to end up with
+// (1 = upvote, -1 = downvote, 0 = no vote), not "toggle". So sending the same
+// request twice gives the same result, and a double-click can't count twice.
+export async function voteComment(req, res) {
+  const { value } = req.body ?? {};
+  if (![1, 0, -1].includes(value)) throw new HttpError(400, 'value must be 1, 0 or -1');
+
+  const comment = await findCommentOr404(req.params.id);
+  const filter = { user: req.user.id, comment: comment._id };
+
+  // Swap the old vote for the new one in ONE atomic database step, and get the
+  // OLD vote back (null if there was none). We need the old one to know how the
+  // counters change. Two separate steps (read, then write) could race.
+  async function swapVote() {
+    if (value === 0) return CommentVote.findOneAndDelete(filter);
+    // upsert: create the vote if it doesn't exist. returnDocument 'before' = give back the old one.
+    return CommentVote.findOneAndUpdate(filter, { value }, { upsert: true, returnDocument: 'before' });
+  }
+  let old;
+  try {
+    old = await swapVote();
+  } catch (err) {
+    // Two first votes by the same user at the same moment: both try to create
+    // the document, the unique index lets only one win. The loser just retries,
+    // and this time it finds the document and updates it.
+    if (err.code !== 11000) throw err;
+    old = await swapVote();
+  }
+
+  const inc = voteDelta(old ? old.value : 0, value);
+  let updated = comment;
+  if (inc.upvotes !== 0 || inc.downvotes !== 0) {
+    // $inc is atomic: many people voting at once are all counted.
+    updated = await Comment.findByIdAndUpdate(comment._id, { $inc: inc }, { returnDocument: 'after' }).populate(
+      'author',
+      'username'
+    );
+  }
+  res.json(toCommentJSON(updated, value));
 }

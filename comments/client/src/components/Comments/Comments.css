@@ -284,8 +284,33 @@
   border-radius: 999px;
 }
 
+.comment-icon-button:not(:disabled) {
+  cursor: pointer;
+}
+
 .comment-icon-button:disabled {
   cursor: default;
+}
+
+.comment-vote-up:not(:disabled):hover {
+  color: var(--color-upvote);
+  background: var(--color-button-ghost);
+}
+
+.comment-vote-down:not(:disabled):hover {
+  color: var(--color-downvote);
+  background: var(--color-button-ghost);
+}
+
+/* After voting, the chosen arrow AND the score take the vote's colour, like Reddit. */
+.comment-score--up,
+.comment-score--up .comment-vote-up {
+  color: var(--color-upvote);
+}
+
+.comment-score--down,
+.comment-score--down .comment-vote-down {
+  color: var(--color-downvote);
 }
 
 .comment-action {
