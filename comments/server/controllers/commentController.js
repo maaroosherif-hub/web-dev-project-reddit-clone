@@ -15,6 +15,7 @@ import mongoose from 'mongoose';
 import Comment from '../models/Comment.js';
 import CommentVote from '../models/CommentVote.js';
 import { wilsonScore } from '../utils/wilson.js';
+import { limitThread } from '../utils/limitThread.js';
 import { isModeratorOfPost } from '../utils/permissions.js';
 import { HttpError } from '../utils/httpError.js';
 
@@ -27,8 +28,9 @@ const Post = () => mongoose.model('Post');
 
 // Turns a comment from the database into what the frontend gets.
 // Same shape as the mock in client/src/api/mock/commentsMock.js.
-// myVote = how the person ASKING voted: 1, -1, or 0 (no vote / logged out).
-function toCommentJSON(comment, myVote = 0) {
+// myVote      = how the person ASKING voted: 1, -1, or 0 (no vote / logged out).
+// moreReplies = how many comments under this one were not sent yet ("N more replies").
+function toCommentJSON(comment, { myVote = 0, moreReplies = 0 } = {}) {
   const author = comment.author; // populated: { _id, username }, or null if the user no longer exists
   return {
     id: comment.id,
@@ -41,6 +43,7 @@ function toCommentJSON(comment, myVote = 0) {
     upvotes: comment.upvotes,
     downvotes: comment.downvotes,
     myVote,
+    moreReplies,
     isDeleted: comment.isDeleted,
     isRemoved: comment.isRemoved,
     isEdited: comment.isEdited,
@@ -89,6 +92,20 @@ async function findMyVote(user, commentId) {
   return vote ? vote.value : 0;
 }
 
+// The logged-in user's votes on a list of comments, as a Map: comment id → 1 or -1.
+// ONE query for the whole list, so each arrow can be coloured.
+async function findMyVotes(user, comments) {
+  if (!user) return new Map();
+  const votes = await CommentVote.find({ user: user.id, comment: { $in: comments.map((c) => c._id) } });
+  return new Map(votes.map((v) => [v.comment.toString(), v.value]));
+}
+
+function readSort(query) {
+  const sort = query.sort ?? 'best';
+  if (!SORTS[sort]) throw new HttpError(400, 'sort must be "best" or "new"');
+  return sort;
+}
+
 // How the two counters change when a vote goes from `before` to `after`.
 // Each of before/after is 1, -1 or 0. Examples:
 //   0 → 1   : { upvotes: +1, downvotes:  0 }   new upvote
@@ -114,8 +131,7 @@ const SORTS = {
 // Anyone can read. Returns the FLAT list; the frontend builds the tree.
 export async function getComments(req, res) {
   const { postId } = req.params;
-  const sort = req.query.sort ?? 'best';
-  if (!SORTS[sort]) throw new HttpError(400, 'sort must be "best" or "new"');
+  const sort = readSort(req.query);
 
   await findPostOr404(postId);
 
@@ -126,15 +142,35 @@ export async function getComments(req, res) {
   // buildCommentTree keeps the order it receives.
   comments.sort(SORTS[sort]);
 
-  // If someone is logged in, ONE more query gets all their votes on this thread,
-  // so each arrow can be coloured. A Map gives instant lookup by comment id.
-  let myVotes = new Map();
-  if (req.user) {
-    const votes = await CommentVote.find({ user: req.user.id, comment: { $in: comments.map((c) => c._id) } });
-    myVotes = new Map(votes.map((v) => [v.comment.toString(), v.value]));
-  }
+  // Like Reddit, a big thread is not sent whole: only the first replies of
+  // each comment and the first levels. What is cut is counted in moreReplies.
+  const { visible, moreReplies } = limitThread(comments);
 
-  res.json(comments.map((c) => toCommentJSON(c, myVotes.get(c.id) ?? 0)));
+  const myVotes = await findMyVotes(req.user, visible);
+  res.json(
+    visible.map((c) => toCommentJSON(c, { myVote: myVotes.get(c.id) ?? 0, moreReplies: moreReplies.get(c.id) ?? 0 }))
+  );
+}
+
+// GET /api/comments/:id/replies?sort=best|new
+// Anyone can read. "N more replies" was clicked: send EVERYTHING under this
+// comment, at every depth. The materialized path makes this one query:
+// the replies of comment X are exactly the comments whose path starts with
+// X's path + X's id + "/". A regex that starts with ^ can use the
+// { postId, path } index, so MongoDB doesn't scan the whole collection.
+export async function getReplies(req, res) {
+  const sort = readSort(req.query);
+  const parent = await findCommentOr404(req.params.id);
+
+  const prefix = `${parent.path}${parent.id}/`; // only hex ids and "/", nothing to escape
+  const replies = await Comment.find({ postId: parent.postId, path: { $regex: `^${prefix}` } }).populate(
+    'author',
+    'username'
+  );
+  replies.sort(SORTS[sort]);
+
+  const myVotes = await findMyVotes(req.user, replies);
+  res.json(replies.map((c) => toCommentJSON(c, { myVote: myVotes.get(c.id) ?? 0 })));
 }
 
 // POST /api/posts/:postId/comments    body: { body, parentId? }
@@ -172,7 +208,7 @@ export async function createComment(req, res) {
   await Post().updateOne({ _id: postId }, { $inc: { commentCount: 1 } });
 
   await comment.populate('author', 'username');
-  res.status(201).json(toCommentJSON(comment, 1));
+  res.status(201).json(toCommentJSON(comment, { myVote: 1 }));
 }
 
 // PUT /api/comments/:id    body: { body }
@@ -185,7 +221,7 @@ export async function updateComment(req, res) {
   comment.body = readBody(req.body?.body);
   comment.isEdited = true;
   await comment.save();
-  res.json(toCommentJSON(comment, await findMyVote(req.user, comment._id)));
+  res.json(toCommentJSON(comment, { myVote: await findMyVote(req.user, comment._id) }));
 }
 
 // DELETE /api/comments/:id
@@ -200,7 +236,7 @@ export async function deleteComment(req, res) {
     comment.body = '';
     await comment.save();
   }
-  res.json(toCommentJSON(comment, await findMyVote(req.user, comment._id)));
+  res.json(toCommentJSON(comment, { myVote: await findMyVote(req.user, comment._id) }));
 }
 
 // POST /api/comments/:id/remove
@@ -218,7 +254,7 @@ export async function removeComment(req, res) {
     comment.body = '';
     await comment.save();
   }
-  res.json(toCommentJSON(comment, await findMyVote(req.user, comment._id)));
+  res.json(toCommentJSON(comment, { myVote: await findMyVote(req.user, comment._id) }));
 }
 
 // POST /api/comments/:id/vote    body: { value: 1 | 0 | -1 }
@@ -260,5 +296,5 @@ export async function voteComment(req, res) {
       'username'
     );
   }
-  res.json(toCommentJSON(updated, value));
+  res.json(toCommentJSON(updated, { myVote: value }));
 }

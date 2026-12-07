@@ -61,5 +61,38 @@ export async function seed() {
   }
   await Post.updateOne({ _id: post._id }, { commentCount: rows.length });
 
-  return { users: { baher, omar, taher, joe, mod }, post, emptyPost };
+  // ---- A busy post, to see "N more replies" (limits: 5 replies, 5 levels) ----
+  const busyPost = await Post.create({ title: 'What was your first programming language?', community: community._id, author: taher._id });
+  const people = [baher, omar, taher, joe];
+  const languages = ['Python', 'JavaScript', 'C++', 'Java', 'Scratch', 'C', 'PHP', 'Ruby'];
+  let busyCount = 0;
+  async function add(parent, author, body, upvotes, hours) {
+    const comment = new Comment({
+      postId: busyPost._id,
+      parentId: parent?._id ?? null,
+      path: parent ? `${parent.path}${parent.id}/` : '',
+      author: author._id,
+      body,
+      upvotes,
+    });
+    comment.createdAt = hoursAgo(hours);
+    await comment.save({ timestamps: false });
+    busyCount++;
+    return comment;
+  }
+
+  // 1) A comment with 8 replies: Reddit shows the first 5, then "3 more replies".
+  const question = await add(null, taher, 'Reply with your first language!', 30, 10);
+  for (const [i, language] of languages.entries()) {
+    await add(question, people[i % people.length], `Mine was ${language}.`, 20 - i * 2, 9 - i * 0.5);
+  }
+
+  // 2) A chain 7 levels deep: levels 0 to 4 show, the last 2 wait behind "2 more replies".
+  let parent = null;
+  for (let level = 0; level < 7; level++) {
+    parent = await add(parent, people[level % people.length], `Level ${level} of a very deep argument.`, 10 - level, 8 - level * 0.5);
+  }
+  await Post.updateOne({ _id: busyPost._id }, { commentCount: busyCount });
+
+  return { users: { baher, omar, taher, joe, mod }, post, emptyPost, busyPost };
 }

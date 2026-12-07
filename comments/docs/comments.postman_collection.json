@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Reddit Clone — Comments API",
-    "description": "Comments feature (Baher). Six endpoints: read, create/reply, edit, delete (soft), moderator remove, vote.\n\n**How to use:** start the API (`npm run dev:server` in comments-workspace), then run the folders in order (or Run collection). \"0. Setup\" saves the tokens and ids the other requests use. Every request has tests that check the status code.\n\n**Errors** always look like `{ \"message\": \"...\" }`. 400 = bad input, 401 = not logged in, 403 = logged in but not allowed, 404 = not found.\n\n**Comment shape:** `{ id, postId, parentId, depth, author: { id, username } | null, body, upvotes, downvotes, myVote, isDeleted, isRemoved, isEdited, createdAt, updatedAt }`",
+    "description": "Comments feature (Baher). Seven endpoints: read, create/reply, edit, delete (soft), moderator remove, vote, load more replies.\n\n**How to use:** start the API (`npm run dev:server` in comments-workspace), then run the folders in order (or Run collection). \"0. Setup\" saves the tokens and ids the other requests use. Every request has tests that check the status code.\n\n**Errors** always look like `{ \"message\": \"...\" }`. 400 = bad input, 401 = not logged in, 403 = logged in but not allowed, 404 = not found.\n\n**Comment shape:** `{ id, postId, parentId, depth, author: { id, username } | null, body, upvotes, downvotes, myVote, moreReplies, isDeleted, isRemoved, isEdited, createdAt, updatedAt }`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -21,6 +21,7 @@
                   "const data = pm.response.json();",
                   "pm.collectionVariables.set(\"postId\", data.posts.main);",
                   "pm.collectionVariables.set(\"emptyPostId\", data.posts.empty);",
+                  "pm.collectionVariables.set(\"busyPostId\", data.posts.busy);",
                   "pm.collectionVariables.set(\"token_baher\", data.viewers.baher.token);",
                   "pm.collectionVariables.set(\"token_omar\", data.viewers.omar.token);",
                   "pm.collectionVariables.set(\"token_mod\", data.viewers.moderator.token);"
@@ -74,7 +75,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"posts\": {\n    \"main\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"empty\": \"6b16f7d7ab8aa2fdb0386f44\"\n  },\n  \"viewers\": {\n    \"baher\": {\n      \"user\": {\n        \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n        \"username\": \"baher\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": false\n    },\n    \"omar\": {\n      \"user\": {\n        \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n        \"username\": \"omar\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": false\n    },\n    \"moderator\": {\n      \"user\": {\n        \"id\": \"6b16f7d7ab8aa2fdb0386f41\",\n        \"username\": \"webdev_mod\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": true\n    }\n  }\n}"
+              "body": "{\n  \"posts\": {\n    \"main\": \"6b16fe53afcbaed2e70d6ae7\",\n    \"empty\": \"6b16fe53afcbaed2e70d6ae8\",\n    \"busy\": \"6b16fe53afcbaed2e70d6af4\"\n  },\n  \"viewers\": {\n    \"baher\": {\n      \"user\": {\n        \"id\": \"6b16fe53afcbaed2e70d6ae1\",\n        \"username\": \"baher\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": false\n    },\n    \"omar\": {\n      \"user\": {\n        \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n        \"username\": \"omar\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": false\n    },\n    \"moderator\": {\n      \"user\": {\n        \"id\": \"6b16fe53afcbaed2e70d6ae5\",\n        \"username\": \"webdev_mod\"\n      },\n      \"token\": \"<jwt>\",\n      \"isModerator\": true\n    }\n  }\n}"
             }
           ]
         }
@@ -159,7 +160,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "[\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f45\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"This is a really clean way to explain recursion. The tree example finally made it click for me.\",\n    \"upvotes\": 48,\n    \"downvotes\": 2,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T13:15:51.213Z\"\n  },\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f46\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": \"6b16f7d7ab8aa2fdb0386f45\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3f\",\n      \"username\": \"taher\"\n    },\n    \"body\": \"Same. Drawing the call stack helped me too.\",\n    \"upvotes\": 12,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T14:15:51.214Z\"\n  },\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f4d\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": \"6b16f7d7ab8aa2fdb0386f4c\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Replying to a deleted comment still works, and this reply stays visible.\",\n    \"upvotes\": 6,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T14:15:51.219Z\"\n  }\n]"
+              "body": "[\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6ae9\",\n    \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"This is a really clean way to explain recursion. The tree example finally made it click for me.\",\n    \"upvotes\": 48,\n    \"downvotes\": 2,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T13:43:31.969Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6aea\",\n    \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6ae9\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae3\",\n      \"username\": \"taher\"\n    },\n    \"body\": \"Same. Drawing the call stack helped me too.\",\n    \"upvotes\": 12,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T14:43:31.971Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6aeb\",\n    \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6aea\",\n    \"depth\": 2,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae1\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Agreed, once you see each call waiting for the one below it, it makes sense.\",\n    \"upvotes\": 5,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T15:43:31.972Z\"\n  }\n]"
             }
           ]
         },
@@ -236,7 +237,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "[\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f4f\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Just posted this one, it has very few votes so Best puts it low and New puts it on top.\",\n    \"upvotes\": 1,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T18:03:51.220Z\"\n  },\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f4e\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"\",\n    \"upvotes\": 0,\n    \"downvotes\": 7,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": true,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T17:15:51.219Z\"\n  },\n  {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f49\",\n    \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n    \"parentId\": \"6b16f7d7ab8aa2fdb0386f48\",\n    \"depth\": 4,\n    \"author\": {\n      \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"Exactly. No base case means the stack never stops growing.\",\n    \"upvotes\": 2,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T16:15:51.216Z\"\n  }\n]"
+              "body": "[\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af3\",\n    \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae1\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Just posted this one, it has very few votes so Best puts it low and New puts it on top.\",\n    \"upvotes\": 1,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T18:31:31.977Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af2\",\n    \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"\",\n    \"upvotes\": 0,\n    \"downvotes\": 7,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": true,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T17:43:31.976Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af0\",\n    \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": null,\n    \"body\": \"\",\n    \"upvotes\": 9,\n    \"downvotes\": 3,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": true,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T14:13:31.975Z\"\n  }\n]"
             }
           ]
         },
@@ -617,7 +618,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n    \"username\": \"baher\"\n  },\n  \"body\": \"Hello from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.352Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.352Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b05\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae1\",\n    \"username\": \"baher\"\n  },\n  \"body\": \"Hello from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:43:37.542Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.542Z\"\n}"
             }
           ]
         },
@@ -719,7 +720,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f52\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"A reply from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.361Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.361Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b07\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": \"6b16fe59afcbaed2e70d6b05\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"A reply from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:43:37.549Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.549Z\"\n}"
             }
           ]
         },
@@ -1215,7 +1216,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3d\",\n    \"username\": \"baher\"\n  },\n  \"body\": \"Edited from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": true,\n  \"createdAt\": \"2026-12-07T18:16:14.352Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.377Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b05\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae1\",\n    \"username\": \"baher\"\n  },\n  \"body\": \"Edited from Postman\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": true,\n  \"createdAt\": \"2026-12-07T18:43:37.542Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.565Z\"\n}"
             }
           ]
         },
@@ -1460,7 +1461,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": null,\n  \"body\": \"\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": true,\n  \"isRemoved\": false,\n  \"isEdited\": true,\n  \"createdAt\": \"2026-12-07T18:16:14.352Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.388Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b05\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": null,\n  \"body\": \"\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": true,\n  \"isRemoved\": false,\n  \"isEdited\": true,\n  \"createdAt\": \"2026-12-07T18:43:37.542Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.575Z\"\n}"
             }
           ]
         },
@@ -1809,7 +1810,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f52\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": \"6b16f7eeab8aa2fdb0386f50\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": true,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.361Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.406Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b07\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": \"6b16fe59afcbaed2e70d6b05\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 0,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": true,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:43:37.549Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.590Z\"\n}"
             }
           ]
         }
@@ -1917,7 +1918,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.409Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b09\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:43:37.594Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.594Z\"\n}"
             }
           ]
         },
@@ -2018,7 +2019,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 2,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.418Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b09\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 2,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:43:37.594Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.601Z\"\n}"
             }
           ]
         },
@@ -2119,7 +2120,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 2,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.418Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b09\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 2,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:43:37.594Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.601Z\"\n}"
             }
           ]
         },
@@ -2220,7 +2221,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 1,\n  \"myVote\": -1,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.428Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b09\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 1,\n  \"myVote\": -1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:43:37.594Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.610Z\"\n}"
             }
           ]
         },
@@ -2321,7 +2322,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"id\": \"6b16f7eeab8aa2fdb0386f54\",\n  \"postId\": \"6b16f7d7ab8aa2fdb0386f43\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16f7d7ab8aa2fdb0386f3e\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:16:14.409Z\",\n  \"updatedAt\": \"2026-12-07T18:16:14.433Z\"\n}"
+              "body": "{\n  \"id\": \"6b16fe59afcbaed2e70d6b09\",\n  \"postId\": \"6b16fe53afcbaed2e70d6ae7\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n    \"username\": \"omar\"\n  },\n  \"body\": \"Vote on this comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 0,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"createdAt\": \"2026-12-07T18:43:37.594Z\",\n  \"updatedAt\": \"2026-12-07T18:43:37.615Z\"\n}"
             }
           ]
         },
@@ -2519,6 +2520,288 @@
           ]
         }
       ]
+    },
+    {
+      "name": "7. Load more replies",
+      "description": "Like Reddit, a big thread is not sent whole. `GET /api/posts/:postId/comments` sends only the first 5 replies of each comment and the first 5 levels (depth 0 to 4). Every comment has `moreReplies`: how many comments are hidden right under it. The UI shows \"N more replies\" there.\n\n`GET /api/comments/:id/replies?sort=best|new` sends EVERYTHING under that comment, at every depth, in one query (the path of every reply starts with the parent path + the parent id). Anyone can read it.",
+      "item": [
+        {
+          "name": "Long thread (cut)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const cut = pm.response.json().find((c) => c.moreReplies > 0);",
+                  "pm.collectionVariables.set(\"moreId\", cut.id);",
+                  "pm.test(\"Some replies are waiting (moreReplies > 0)\", () => pm.expect(cut.moreReplies).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/posts/{{busyPostId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "posts",
+                "{{busyPostId}}",
+                "comments"
+              ]
+            },
+            "description": "The comment with 8 replies comes with 5 of them and moreReplies: 3.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 example",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/posts/{{busyPostId}}/comments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "posts",
+                    "{{busyPostId}}",
+                    "comments"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af5\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": null,\n    \"depth\": 0,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae3\",\n      \"username\": \"taher\"\n    },\n    \"body\": \"Reply with your first language!\",\n    \"upvotes\": 30,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 3,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T08:43:31.982Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af6\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6af5\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae1\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Mine was Python.\",\n    \"upvotes\": 20,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T09:43:31.983Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af7\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6af5\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"Mine was JavaScript.\",\n    \"upvotes\": 18,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T10:13:31.983Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Load more replies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nothing left to load\", () => pm.expect(pm.response.json().every((c) => c.moreReplies === 0)).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/{{moreId}}/replies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "{{moreId}}",
+                "replies"
+              ]
+            },
+            "description": "Everything under that comment. Each reply has moreReplies: 0, because nothing is left to load.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 example",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/{{moreId}}/replies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "{{moreId}}",
+                    "replies"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af6\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6af5\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae1\",\n      \"username\": \"baher\"\n    },\n    \"body\": \"Mine was Python.\",\n    \"upvotes\": 20,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T09:43:31.983Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af7\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6af5\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"Mine was JavaScript.\",\n    \"upvotes\": 18,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T10:13:31.983Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6af8\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6af5\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae3\",\n      \"username\": \"taher\"\n    },\n    \"body\": \"Mine was C++.\",\n    \"upvotes\": 16,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T10:43:31.984Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Load more, newest first",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/{{moreId}}/replies?sort=new",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "{{moreId}}",
+                "replies"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "new"
+                }
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 example",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/{{moreId}}/replies?sort=new",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "{{moreId}}",
+                    "replies"
+                  ],
+                  "query": [
+                    {
+                      "key": "sort",
+                      "value": "new"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6afd\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6af5\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae4\",\n      \"username\": \"joe\"\n    },\n    \"body\": \"Mine was Ruby.\",\n    \"upvotes\": 6,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T13:13:31.987Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6afc\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6af5\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae3\",\n      \"username\": \"taher\"\n    },\n    \"body\": \"Mine was PHP.\",\n    \"upvotes\": 8,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T12:43:31.986Z\"\n  },\n  {\n    \"id\": \"6b16fe53afcbaed2e70d6afb\",\n    \"postId\": \"6b16fe53afcbaed2e70d6af4\",\n    \"parentId\": \"6b16fe53afcbaed2e70d6af5\",\n    \"depth\": 1,\n    \"author\": {\n      \"id\": \"6b16fe53afcbaed2e70d6ae2\",\n      \"username\": \"omar\"\n    },\n    \"body\": \"Mine was C.\",\n    \"upvotes\": 10,\n    \"downvotes\": 0,\n    \"myVote\": 0,\n    \"moreReplies\": 0,\n    \"isDeleted\": false,\n    \"isRemoved\": false,\n    \"isEdited\": false,\n    \"createdAt\": \"2026-12-07T12:13:31.986Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Comment does not exist → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/comments/000000000000000000000000/replies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "comments",
+                "000000000000000000000000",
+                "replies"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "404 example",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/comments/000000000000000000000000/replies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "comments",
+                    "000000000000000000000000",
+                    "replies"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Comment not found\"\n}"
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -2549,6 +2832,16 @@
     },
     {
       "key": "voteId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "busyPostId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "moreId",
       "value": "",
       "type": "string"
     },

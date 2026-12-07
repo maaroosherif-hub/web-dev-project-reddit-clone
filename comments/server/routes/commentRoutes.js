@@ -9,6 +9,7 @@
 //   DELETE  /api/comments/:id                the author
 //   POST    /api/comments/:id/remove         a moderator of the community
 //   POST    /api/comments/:id/vote           logged in  { value: 1 | 0 | -1 }
+//   GET     /api/comments/:id/replies        anyone     ("N more replies")
 //
 // Mounted in app.js with  app.use('/api', commentRoutes)
 // ============================================================================
@@ -21,6 +22,7 @@ import {
   deleteComment,
   removeComment,
   voteComment,
+  getReplies,
 } from '../controllers/commentController.js';
 
 const router = Router();
@@ -31,5 +33,6 @@ router.put('/comments/:id', requireAuth, updateComment);
 router.delete('/comments/:id', requireAuth, deleteComment);
 router.post('/comments/:id/remove', requireAuth, removeComment);
 router.post('/comments/:id/vote', requireAuth, voteComment);
+router.get('/comments/:id/replies', optionalAuth, getReplies);
 
 export default router;
