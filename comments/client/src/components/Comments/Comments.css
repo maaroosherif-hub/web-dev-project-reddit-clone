@@ -334,6 +334,23 @@
   color: var(--color-mod);
 }
 
+/* ---------------- AI flag (moderators only) ---------------- */
+.comment-flag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.comment-flag-reason {
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--color-danger);
+  background: #fdecec;
+  border-left: 3px solid var(--color-danger);
+  border-radius: 4px;
+}
+
 /* ---------------- Collapsed ---------------- */
 .comment--collapsed {
   display: flex;
