@@ -1,16 +1,57 @@
-# React + Vite
+# Client (the website)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The shared React website. **Every feature builds its pages here**, inside the frame that is already in place (navbar, sidebar, layout).
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # must pass before every PR
+npm run lint     # must pass before every PR
+```
 
-## React Compiler
+The server must be running too (see the main README), or data won't load.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## What's already here
 
-## Expanding the Oxlint configuration
+| Folder | What | Use it for |
+|---|---|---|
+| `src/App.jsx` | The frame (Navbar + LeftSidebar) and the **map of every route** | Find the page you own |
+| `src/pages/` | One folder per page. Most are **placeholders** waiting for their owner | Replace your placeholder with the real page |
+| `src/components/ui/` | Button, Input, TextArea, Avatar, Spinner, Modal, Dropdown | **Reuse these**, don't make new buttons. See them all at `/dev/ui` |
+| `src/components/PageLayout/` | Middle column + optional right column | Wrap your page: `<PageLayout aside={...}>` |
+| `src/api/api.js` | **The only place that talks to the server** | Add one function per endpoint you need |
+| `src/styles/theme.css` | Colours, sizes, spacing as variables | Always `var(--color-brand)`, never raw colours |
+| `src/components/DevUserBar/` | Yellow bar (dev only) to pretend to be another user | Testing "only the author can..." until login exists |
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Who owns which page
+
+| Route | Page | Owner |
+|---|---|---|
+| `/` | `HomePage` | Team 3 (Feed) |
+| `/r/:name` | `CommunityPage` | Taher |
+| `/r/:name/comments/:postId` | `PostPage` | Omar (Posts) + Baher (comments under it) |
+| `/submit` | `CreatePostPage` | Omar |
+| `/u/:username` | `ProfilePage` | Team 2 |
+| `/search?q=` | `SearchPage` | Team 2 |
+
+## Adding your feature
+
+1. `git switch main` → `git pull` → `git switch -c feature/<feature>-<task>`
+2. Replace your placeholder page (or add a new route in `App.jsx` and tell the group).
+3. Add your server calls to `api.js`:
+
+   ```js
+   export function getCommunity(name) {
+     return request(`/api/communities/${encodeURIComponent(name)}`);
+   }
+   ```
+
+   `request()` adds the headers, turns the answer into data, and **throws an Error with the server's message**, so use `try/catch` in your page.
+4. Rules: one `.css` file per component, class names start with the component name (`post-card-title`), works at **375px** and **1280px**.
+5. `npm run build` + `npm run lint`, then open a PR and get it reviewed.
+
+## Login (temporary)
+
+Until Team 2's login exists, the server uses `devAuth`: `api.js` sends the `x-user-id` header from the yellow Dev user bar (empty = `DEV_USER_ID` in `server/.env`). When login is ready, only `api.js` changes: pages stay the same.
