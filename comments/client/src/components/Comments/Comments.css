@@ -376,3 +376,26 @@
     font-size: 10px;
   }
 }
+
+/* "N more replies": a small link-style button under the loaded replies, like Reddit. */
+.comment-more {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+  padding: 6px 8px;
+  margin-top: 2px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.comment-more:hover:not(:disabled) {
+  background: var(--color-button-ghost);
+}
+
+.comment-more:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}

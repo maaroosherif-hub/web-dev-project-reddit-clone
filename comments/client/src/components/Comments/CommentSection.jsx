@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getComments, createComment, updateComment, deleteComment, removeComment, voteComment } from '../../api/api.js';
+import { getComments, getReplies, createComment, updateComment, deleteComment, removeComment, voteComment } from '../../api/api.js';
 import { buildCommentTree } from '../../utils/buildCommentTree.js';
 import { applyVote } from '../../utils/applyVote.js';
+import { mergeReplies, countAllComments } from '../../utils/mergeReplies.js';
 import { CommentForm } from './CommentForm.jsx';
 import { CommentTree } from './CommentTree.jsx';
 import './Comments.css';
@@ -83,9 +84,15 @@ export function CommentSection({ postId, currentUser, isModerator = false }) {
         throw err;
       }
     },
+    // "N more replies": load everything under that comment and merge it in.
+    onLoadMore: async (commentId) => {
+      const replies = await getReplies(commentId, sort);
+      setComments((prev) => mergeReplies(prev, replies, commentId));
+    },
   };
 
   const viewer = { currentUser, isModerator };
+  const total = countAllComments(comments); // includes replies not loaded yet
 
   return (
     <section className="comment-section" aria-label="Comments">
@@ -105,7 +112,7 @@ export function CommentSection({ postId, currentUser, isModerator = false }) {
         </label>
         {status === 'ready' && (
           <span className="comment-count">
-            {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
+            {total} {total === 1 ? 'comment' : 'comments'}
           </span>
         )}
       </div>
