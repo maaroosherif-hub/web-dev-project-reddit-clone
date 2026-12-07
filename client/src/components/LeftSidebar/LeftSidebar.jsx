@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { NavLink } from 'react-router';
+import { getMyCommunities } from '../../api/api.js';
+import './LeftSidebar.css';
+
+// The menu on the left.
+// Tablet/desktop: always visible. Phone: a drawer that slides in when isOpen.
+// isOpen / onClose come from App (the drawer state lives there).
+export function LeftSidebar({ isOpen, onClose }) {
+  // The communities the user joined: [{ id, name, iconUrl }], from the server.
+  const [communities, setCommunities] = useState([]);
+  const [error, setError] = useState('');
+
+  // Load the joined communities ONCE, after the sidebar first appears
+  // (the empty [] at the end means "run once").
+  useEffect(() => {
+    async function load() {
+      try {
+        setCommunities(await getMyCommunities());
+      } catch (err) {
+        setError(err.message); // e.g. server off → show a message, don't crash
+      }
+    }
+    load();
+  }, []);
+
+  // Esc closes the drawer (cleanup removes the listener, like the Modal).
+  useEffect(() => {
+    if (!isOpen) return;
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') onClose();
+    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  // NavLink tells us if its link is the current page, so we can highlight it.
+  function linkClass({ isActive }) {
+    return isActive ? 'left-sidebar-link left-sidebar-link-active' : 'left-sidebar-link';
+  }
+
+  return (
+    <>
+      {/* Dark area behind the drawer on phones. Clicking it closes the drawer. */}
+      {isOpen && <div className="left-sidebar-backdrop" onClick={onClose} aria-hidden="true" />}
+
+      <aside className={isOpen ? 'left-sidebar left-sidebar-open' : 'left-sidebar'}>
+        <nav className="left-sidebar-section">
+          {/* "end": only highlighted on exactly "/", not on every page */}
+          <NavLink to="/" end className={linkClass} onClick={onClose}>
+            Home
+          </NavLink>
+          <NavLink to="/submit" className={linkClass} onClick={onClose}>
+            Create Post
+          </NavLink>
+        </nav>
+
+        <div className="left-sidebar-section">
+          <h2 className="left-sidebar-heading">Communities</h2>
+          {error ? (
+            <p className="left-sidebar-empty">Couldn't load communities: {error}</p>
+          ) : communities.length === 0 ? (
+            <p className="left-sidebar-empty">Communities you join show up here.</p>
+          ) : (
+            communities.map((community) => (
+              <NavLink
+                key={community.id}
+                to={`/r/${community.name}`}
+                className={linkClass}
+                onClick={onClose}
+              >
+                r/{community.name}
+              </NavLink>
+            ))
+          )}
+        </div>
+      </aside>
+    </>
+  );
+}

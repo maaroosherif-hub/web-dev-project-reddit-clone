@@ -1,0 +1,52 @@
+.input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.input-label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.input-field {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--color-link);
+}
+
+.input-field-error {
+  border-color: var(--color-danger);
+}
+
+.input-footer {
+  display: flex;
+  justify-content: space-between;
+  min-height: 16px;
+  font-size: var(--font-size-sm);
+}
+
+.input-error {
+  color: var(--color-danger);
+}
+
+.input-counter {
+  margin-left: auto; /* pushes the counter to the right */
+  color: var(--color-text-secondary);
+}
+
+textarea.input-field {
+  min-height: 120px;
+  resize: vertical; /* the user can make it taller, not wider */
+}

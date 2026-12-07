@@ -1,0 +1,9 @@
+/* The frame under the navbar: left sidebar + page. */
+.app-body {
+  display: flex; /* sidebar and page side by side */
+}
+
+.app-main {
+  flex: 1; /* the page takes all the space next to the sidebar */
+  min-width: 0;
+}

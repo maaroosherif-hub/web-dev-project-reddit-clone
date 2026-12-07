@@ -1,0 +1,42 @@
+/* All colours, sizes and fonts live here. Components only use var(--name). */
+:root {
+  /* brand */
+  --color-brand: #ff4500;
+  --color-brand-hover: #d93900;
+  --color-upvote: #d93a00;
+  --color-downvote: #6a5cff;
+  --color-danger: #c4122f;
+  --color-success: #46a35e;
+
+  /* surfaces and text */
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f6f7f8;
+  --color-bg-hover: #e5ebee;
+  --color-border: #edeff1;
+  --color-text: #1c1c1c;
+  --color-text-secondary: #576f76;
+  --color-link: #0045ac;
+
+  /* type */
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-size-sm: 12px;
+  --font-size-md: 14px;
+  --font-size-lg: 18px;
+  --font-size-xl: 24px;
+
+  /* shape and spacing */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+
+  /* layout */
+  --navbar-height: 56px;
+  --left-sidebar-width: 270px;
+  --right-sidebar-width: 316px;
+  --content-max-width: 756px;
+}
