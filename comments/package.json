@@ -12,7 +12,8 @@
     "dev:server": "node server/dev/devServer.js",
     "test:api": "node tests/testApi.js",
     "test:moderation": "node tests/testModeration.js",
-    "ai": "cd ai && .venv\\Scripts\\python -m uvicorn app.main:app --port 8001"
+    "ai": "cd ai && .venv\\Scripts\\python -m uvicorn app.main:app --port 8001",
+    "test:integration": "node tests/testIntegration.js"
   },
   "dependencies": {
     "express": "^5.3.0",
