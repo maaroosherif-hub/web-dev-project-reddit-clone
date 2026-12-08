@@ -1,0 +1,430 @@
+/* ==========================================================================
+   Comments — every class starts with "comment-" so it can't clash with
+   another team's CSS. Colours come from the team theme (styles/theme.css);
+   the few names Comments uses that the theme doesn't have are mapped here.
+   ========================================================================== */
+
+.comment-section {
+  --comment-gutter: 28px;
+  --color-surface: var(--color-bg);
+  --color-text-muted: var(--color-text-secondary);
+  --color-border-strong: #cbd5d9;
+  --color-button-ghost: var(--color-bg-secondary);
+  --color-button-ghost-hover: var(--color-bg-hover);
+  --color-primary: var(--color-link); /* Reddit's blue "Comment" button */
+  --color-primary-hover: #083a85;
+  --color-mod: #008a10; /* the theme's green is too light for small text */
+  --color-avatar: var(--color-brand);
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------------- Form ---------------- */
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 20px;
+  padding: 8px 12px;
+  background: var(--color-surface);
+  margin: 8px 0;
+}
+
+.comment-form:focus-within {
+  border-color: var(--color-text);
+}
+
+.comment-form-input {
+  border: none;
+  outline: none;
+  resize: vertical;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text);
+  background: transparent;
+  min-height: 48px;
+}
+
+.comment-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.comment-form-error {
+  color: var(--color-danger);
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+.comment-login-hint {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  margin: 8px 0;
+}
+
+/* ---------------- Buttons ---------------- */
+.comment-button {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.comment-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.comment-button--primary {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.comment-button--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.comment-button--ghost {
+  background: var(--color-button-ghost);
+  color: var(--color-text);
+}
+
+.comment-button--ghost:hover {
+  background: var(--color-button-ghost-hover);
+}
+
+/* ---------------- Toolbar (sort + count) ---------------- */
+.comment-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.comment-sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.comment-sort select {
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text);
+  border: none;
+  background: var(--color-button-ghost);
+  border-radius: 999px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+/* ---------------- Loading / empty / error ---------------- */
+.comment-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 32px 16px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.comment-state p {
+  margin: 0;
+}
+
+.comment-state-title {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.comment-state--error {
+  color: var(--color-danger);
+}
+
+.comment-spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-border-strong);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: comment-spin 0.8s linear infinite;
+}
+
+@keyframes comment-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------------- The tree ---------------- */
+.comment-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* A nested tree sits inside its parent's comment-main, so it is indented
+   automatically by the parent's gutter. No depth math needed. */
+.comment-main .comment-tree {
+  margin-top: 8px;
+}
+
+/* ---------------- One comment ---------------- */
+.comment {
+  display: grid;
+  grid-template-columns: var(--comment-gutter) 1fr;
+  column-gap: 8px;
+}
+
+.comment-gutter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.comment-avatar {
+  width: var(--comment-gutter);
+  height: var(--comment-gutter);
+  border-radius: 50%;
+  background: var(--color-avatar);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.comment-avatar--gone {
+  background: var(--color-border-strong);
+}
+
+/* The clickable thread line: a wide invisible button with a 1px line in the middle. */
+.comment-thread-line {
+  flex: 1;
+  width: 16px;
+  margin-top: 4px;
+  border: none;
+  padding: 0;
+  background: linear-gradient(var(--color-border-strong), var(--color-border-strong)) center / 1px 100% no-repeat;
+  cursor: pointer;
+}
+
+.comment-thread-line:hover,
+.comment-thread-line:focus-visible {
+  background-image: linear-gradient(var(--color-text), var(--color-text));
+  background-size: 2px 100%;
+}
+
+.comment-main {
+  min-width: 0; /* lets long words wrap instead of stretching the grid */
+}
+
+.comment-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--comment-gutter);
+  font-size: 12px;
+}
+
+.comment-author {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.comment-author--own {
+  color: var(--color-primary);
+}
+
+.comment-meta {
+  color: var(--color-text-muted);
+}
+
+.comment-body {
+  margin: 2px 0 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text);
+  white-space: pre-wrap; /* keep the line breaks the user typed */
+  overflow-wrap: anywhere;
+}
+
+.comment-body--gone {
+  color: var(--color-text-muted);
+}
+
+/* ---------------- Action row ---------------- */
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+}
+
+.comment-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  padding-right: 4px;
+}
+
+.comment-icon-button {
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  padding: 6px;
+  border-radius: 999px;
+}
+
+.comment-icon-button:not(:disabled) {
+  cursor: pointer;
+}
+
+.comment-icon-button:disabled {
+  cursor: default;
+}
+
+.comment-vote-up:not(:disabled):hover {
+  color: var(--color-upvote);
+  background: var(--color-button-ghost);
+}
+
+.comment-vote-down:not(:disabled):hover {
+  color: var(--color-downvote);
+  background: var(--color-button-ghost);
+}
+
+/* After voting, the chosen arrow AND the score take the vote's colour, like Reddit. */
+.comment-score--up,
+.comment-score--up .comment-vote-up {
+  color: var(--color-upvote);
+}
+
+.comment-score--down,
+.comment-score--down .comment-vote-down {
+  color: var(--color-downvote);
+}
+
+.comment-action {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding: 6px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.comment-action:hover {
+  background: var(--color-button-ghost-hover);
+  color: var(--color-text);
+}
+
+.comment-action--mod {
+  color: var(--color-mod);
+}
+
+/* ---------------- AI flag (moderators only) ---------------- */
+.comment-flag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.comment-flag-reason {
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--color-danger);
+  background: #fdecec;
+  border-left: 3px solid var(--color-danger);
+  border-radius: 4px;
+}
+
+/* ---------------- Collapsed ---------------- */
+.comment--collapsed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  min-height: var(--comment-gutter);
+}
+
+.comment-expand {
+  width: var(--comment-gutter);
+  height: var(--comment-gutter);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.comment-expand:hover {
+  background: var(--color-button-ghost);
+}
+
+/* ---------------- Phone ----------------
+   Each nesting level costs one gutter + gap of width. A smaller gutter on
+   phones keeps deep threads readable at 375px. */
+@media (max-width: 600px) {
+  .comment-section {
+    --comment-gutter: 22px;
+  }
+
+  .comment {
+    column-gap: 4px;
+  }
+
+  .comment-avatar {
+    font-size: 10px;
+  }
+}
+
+/* "N more replies": a small link-style button under the loaded replies, like Reddit. */
+.comment-more {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+  padding: 6px 8px;
+  margin-top: 2px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.comment-more:hover:not(:disabled) {
+  background: var(--color-button-ghost);
+}
+
+.comment-more:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
