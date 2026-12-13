@@ -98,3 +98,10 @@ export function approveComment(commentId) {
 export function votePost(postId, value) {
   return request(`/api/posts/${postId}/vote`, { method: 'POST', body: JSON.stringify({ value }) })
 }
+
+// one page of posts sort: 'new' or 'top. page starts at 1
+// we get back a list of posts with its score and userVote.
+
+export function getFeed(sort = 'new', page = 1) {
+  return request(`/api/feed?sort=${sort}&page=${page}`)
+}
