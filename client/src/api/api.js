@@ -89,3 +89,12 @@ export function removeComment(commentId) {
 export function approveComment(commentId) {
   return request(`/api/comments/${commentId}/approve`, { method: 'POST' });
 }
+
+
+//Youssef's endpoint Voting and Feed 
+// value: 1 = upvote, -1 = downvote, 0 = take the vote back.
+// Answer: { id, score, userVote }
+
+export function votePost(postId, value) {
+  return request(`/api/posts/${postId}/vote`, { method: 'POST', body: JSON.stringify({ value }) })
+}
