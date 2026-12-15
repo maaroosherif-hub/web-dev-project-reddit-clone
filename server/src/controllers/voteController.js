@@ -3,6 +3,26 @@ import Vote from '../models/Vote.js';
 import { httpError } from '../utils/httpError.js'
 
 
+// Saves the new vote and returns the vote as it was BEFORE (or null if there was none).
+// If two first-time votes race each other, one insert loses with error 11000, so we retry.
+
+async function saveVote(userId, postId, value) {
+    for (let attempt=0; attempt < 3; attempt++) {
+        try {
+            return await Vote.findOneAndUpdate(
+                { user: userId, post: postId },
+                { $set: { value } },
+                { upsert: true, new: false }
+            );
+        } catch (err) {
+            if (err.code !== 11000) throw err;
+        }
+    }
+    throw httpError(409, 'Too many votes at once, try again');
+}
+
+
+
 // POST /api/posts/:id/vote  body: { value: 1 | -1 | 0 }   (0 = remove my vote)
 
 export async function votePost(req, res, next) {
@@ -18,4 +38,18 @@ export async function votePost(req, res, next) {
     catch (err) {
         next(err);
     }
+        // TODO (when Omar's Post model is on main):
+    // const post = await Post.findById(postId).select('isDeleted isRemoved');
+    // if (!post || post.isDeleted || post.isRemoved) throw httpError(404, 'Post not found');
+
+    // Step A: change the vote and learn what it was before. ONE atomic database call.
+    const previous =
+      value === 0
+        ? await Vote.findOneAndDelete({ user: userId, post: postId })
+        : await saveVote(userId, postId, value);
+    const oldValue = previous ? previous.value : 0;
+
+    // Step B: change the score by the DIFFERENCE only.
+    const delta = value - oldValue;
+
 }
