@@ -2,12 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
 import communityRoutes from './routes/communityRoutes.js';
-<<<<<<< HEAD
 import searchRoutes from './routes/searchRoutes.js';
-=======
 import commentRoutes from './routes/commentRoutes.js';
-
->>>>>>> origin/main
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL }));
