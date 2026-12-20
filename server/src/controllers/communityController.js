@@ -2,8 +2,11 @@ import mongoose from 'mongoose';
 import Community from '../models/Community.js';
 import Membership from '../models/Membership.js';
 import Ban from '../models/Ban.js';
+import Post from '../models/Post.js';
 import { httpError } from '../utils/httpError.js';
 import { isModerator, isBanned } from '../utils/moderation.js';
+
+const POSTS_PER_PAGE = 10;
 
 async function findByName(name) {
   const community = await Community.findOne({ name: name.toLowerCase() });
@@ -126,7 +129,62 @@ export async function leaveCommunity(req, res, next) {
   }
 }
 
+// GET /api/communities/:name/posts?page=1   newest first
+export async function getCommunityPosts(req, res, next) {
+  try {
+    const community = await findByName(req.params.name);
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+
+    // Ask for one extra post: if it comes back, there is another page.
+    const found = await Post.find({ community: community.id, isDeleted: false, isRemoved: false })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * POSTS_PER_PAGE)
+      .limit(POSTS_PER_PAGE + 1);
+
+    // Same shape as one post from /api/posts/:id, so PostCard can show it.
+    const posts = found.slice(0, POSTS_PER_PAGE).map((post) => ({
+      id: post.id,
+      type: post.type,
+      title: post.title,
+      body: post.body,
+      imageUrl: post.imageUrl,
+      url: post.url,
+      linkPreview: post.linkPreview ?? null,
+      community: { id: community.id, name: community.name, iconUrl: community.iconUrl },
+      author: { id: post.author.toString(), username: null }, // no User model yet
+      score: post.score,
+      commentCount: post.commentCount,
+      isEdited: post.isEdited,
+      createdAt: post.createdAt,
+      updatedAt: post.updatedAt,
+    }));
+
+    res.json({ posts, page, hasMore: found.length > POSTS_PER_PAGE });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ---------------- Moderator tools ----------------
+
+// POST /api/communities/:name/posts/:postId/remove   moderator only
+export async function removeCommunityPost(req, res, next) {
+  try {
+    const community = await findByName(req.params.name);
+    requireModerator(req.user.id, community);
+
+    // Searching by community too, so a moderator can't remove another community's post.
+    const post = await Post.findOneAndUpdate(
+      { _id: req.params.postId, community: community.id },
+      { isRemoved: true }
+    );
+    if (!post) throw httpError(404, 'Post not found');
+
+    res.json({ id: post.id, isRemoved: true });
+  } catch (err) {
+    next(err);
+  }
+}
 
 // PATCH /api/communities/:name   body: { description, rules }   moderator only
 export async function updateCommunity(req, res, next) {

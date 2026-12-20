@@ -31,6 +31,7 @@ The server must be running too (see the main README), or data won't load.
 |---|---|---|
 | `/` | `HomePage` | Team 3 (Feed) |
 | `/r/:name` | `CommunityPage` | Taher |
+| `/r/:name/mod` | `ModToolsPage` | Taher |
 | `/r/:name/comments/:postId` | `PostPage` | Omar (Posts) + Baher (comments under it) |
 | `/submit` | `CreatePostPage` | Omar |
 | `/u/:username` | `ProfilePage` | Team 2 |

@@ -47,6 +47,63 @@ export function getMyCommunities() {
   return request('/api/communities/mine');
 }
 
+// A community: { id, name, description, iconUrl, bannerUrl, creator, rules, memberCount,
+//   createdAt, isMember, isModerator, isBanned }. rules: [{ title, description }]
+export function getCommunity(name) {
+  return request(`/api/communities/${encodeURIComponent(name)}`);
+}
+
+export function createCommunity(name, description) {
+  return request('/api/communities', { method: 'POST', body: JSON.stringify({ name, description }) });
+}
+
+// Join and leave both answer { memberCount, isMember }.
+export function joinCommunity(name) {
+  return request(`/api/communities/${encodeURIComponent(name)}/join`, { method: 'POST' });
+}
+
+export function leaveCommunity(name) {
+  return request(`/api/communities/${encodeURIComponent(name)}/join`, { method: 'DELETE' });
+}
+
+// [{ id, joinedAt, isModerator }] (id = the user's id)
+export function getMembers(name) {
+  return request(`/api/communities/${encodeURIComponent(name)}/members`);
+}
+
+// One page of the community's posts, newest first: { posts, page, hasMore }. page starts at 1.
+export function getCommunityPosts(name, page = 1) {
+  return request(`/api/communities/${encodeURIComponent(name)}/posts?page=${page}`);
+}
+
+// Moderators only.
+export function removeCommunityPost(name, postId) {
+  return request(`/api/communities/${encodeURIComponent(name)}/posts/${postId}/remove`, { method: 'POST' });
+}
+
+// Moderators only. changes: { description, rules }, send only what changed.
+export function updateCommunity(name, changes) {
+  return request(`/api/communities/${encodeURIComponent(name)}`, { method: 'PATCH', body: JSON.stringify(changes) });
+}
+
+// Moderators only: [{ id, reason, bannedAt }] (id = the user's id)
+export function getBans(name) {
+  return request(`/api/communities/${encodeURIComponent(name)}/bans`);
+}
+
+// Moderators only. The banned user also stops being a member.
+export function banUser(name, userId, reason) {
+  return request(`/api/communities/${encodeURIComponent(name)}/bans`, {
+    method: 'POST',
+    body: JSON.stringify({ userId, reason }),
+  });
+}
+
+// Moderators only.
+export function unbanUser(name, userId) {
+  return request(`/api/communities/${encodeURIComponent(name)}/bans/${userId}`, { method: 'DELETE' });
+}
+
 // ---- Posts (Omar) ----
 
 // Create a text post. data = { community: 'webdev', title, body }
