@@ -89,3 +89,20 @@ export function removeComment(commentId) {
 export function approveComment(commentId) {
   return request(`/api/comments/${commentId}/approve`, { method: 'POST' });
 }
+
+
+// ---- Search endpoints ----
+
+export function getSearchSuggestions(query, signal) {
+  return request(
+    `/api/search/suggestions?q=${encodeURIComponent(query)}`,
+    { signal }
+  );
+}
+
+export function searchCommunities(query, signal) {
+  return request(
+    `/api/search/communities?q=${encodeURIComponent(query)}`,
+    { signal }
+  );
+}
