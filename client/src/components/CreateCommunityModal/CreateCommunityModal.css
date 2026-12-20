@@ -1,0 +1,16 @@
+.create-community-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.create-community-modal-error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.create-community-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

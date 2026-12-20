@@ -40,6 +40,15 @@
   text-decoration: none;
 }
 
+.left-sidebar-button {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .left-sidebar-link:hover {
   background: var(--color-bg-secondary);
 }
