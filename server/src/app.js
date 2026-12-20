@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
 import communityRoutes from './routes/communityRoutes.js';
-
+import searchRoutes from './routes/searchRoutes.js';
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL }));
@@ -14,6 +14,7 @@ app.get('/api/health', (req, res) => {
 
 // Feature routes. Each feature mounts its router here.
 app.use('/api/communities', communityRoutes);
+app.use('/api/search', searchRoutes);
 
 // A simple page for trying the API in the browser while developing.
 if (process.env.NODE_ENV !== 'production') {
