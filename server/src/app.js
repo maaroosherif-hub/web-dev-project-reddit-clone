@@ -3,6 +3,7 @@ import cors from 'cors';
 import path from 'node:path';
 import communityRoutes from './routes/communityRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.get('/api/health', (req, res) => {
 // router asks for a login on everything it receives, which would block reading comments logged out.
 app.use('/api', commentRoutes);
 app.use('/api/communities', communityRoutes);
+app.use('/api/auth', authRoutes);
 
 // A simple page for trying the API in the browser while developing.
 if (process.env.NODE_ENV !== 'production') {
