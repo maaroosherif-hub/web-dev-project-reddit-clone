@@ -1,0 +1,10 @@
+# AI moderation microservice for comments. Install with:
+#   python -m venv .venv
+#   .venv\Scripts\python -m pip install -r requirements.txt
+fastapi>=0.165
+uvicorn>=0.56
+langgraph>=1.2
+anthropic>=2.18
+# tests only
+pytest>=9
+httpx>=0.29

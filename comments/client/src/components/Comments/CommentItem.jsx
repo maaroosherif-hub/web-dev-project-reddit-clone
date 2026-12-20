@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { CommentForm } from './CommentForm.jsx';
 import { CommentTree } from './CommentTree.jsx';
 import { timeAgo } from '../../utils/timeAgo.js';
+import { nextVote } from '../../utils/applyVote.js';
 
-// Total number of replies under a comment, at every depth (for "3 replies hidden").
+// Total number of replies under a comment, at every depth (for "3 replies hidden"),
+// counting the loaded ones AND the ones still waiting behind "N more replies".
 function countReplies(comment) {
-  return comment.replies.reduce((total, reply) => total + 1 + countReplies(reply), 0);
+  const loaded = comment.replies.reduce((total, reply) => total + 1 + countReplies(reply), 0);
+  return loaded + (comment.moreReplies ?? 0);
 }
 
 // One comment: header, body, action buttons, and its replies.
@@ -16,12 +19,14 @@ export function CommentItem({ comment, depth, viewer, actions }) {
   const [isReplying, setIsReplying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const isGone = comment.isDeleted || comment.isRemoved;
   // Both sides must exist: a logged-out viewer and a comment with no author
   // would otherwise match (undefined === undefined).
   const isOwn = Boolean(viewer.currentUser && comment.author) && viewer.currentUser.id === comment.author.id;
   const score = comment.upvotes - comment.downvotes;
+  const myVote = comment.myVote ?? 0; // 1 = I upvoted, -1 = I downvoted, 0 = no vote
 
   // What to show as the author and the text, depending on the comment's state.
   // The server sends author: null for deleted comments (and if the account is gone).
@@ -36,6 +41,42 @@ export function CommentItem({ comment, depth, viewer, actions }) {
   const canEdit = isOwn && !isGone;
   const canDelete = isOwn && !isGone;
   const canRemove = viewer.isModerator && !comment.isRemoved;
+  // The server only sends isFlagged: true to moderators, so this is false for everyone else.
+  const isFlagged = comment.isFlagged && !isGone;
+  const canVote = Boolean(viewer.currentUser);
+
+  // "N more replies" clicked: ask the section to load them.
+  async function loadMore() {
+    setActionError('');
+    setIsLoadingMore(true);
+    try {
+      await actions.onLoadMore(comment.id);
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      setIsLoadingMore(false); // runs on success AND on error
+    }
+  }
+
+  // ▲ or ▼ clicked: work out the new vote (click the same arrow again = take it back).
+  async function vote(clicked) {
+    setActionError('');
+    try {
+      await actions.onVote(comment.id, nextVote(myVote, clicked));
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
+
+  // Approve = "the AI was wrong". No confirm: it changes nothing anyone else sees.
+  async function runApprove() {
+    setActionError('');
+    try {
+      await actions.onApprove(comment.id);
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
 
   // Runs a delete/remove action and shows its error under this comment if it fails.
   async function runAction(action, confirmText) {
@@ -93,7 +134,15 @@ export function CommentItem({ comment, depth, viewer, actions }) {
           <span className={`comment-author${isOwn && !isGone ? ' comment-author--own' : ''}`}>{authorName}</span>
           <span className="comment-meta">· {timeAgo(comment.createdAt)}</span>
           {comment.isEdited && !isGone && <span className="comment-meta">· edited</span>}
+          {isFlagged && (
+            <span className="comment-flag" title="Flagged by the AI moderator for review">
+              🚩 Flagged
+            </span>
+          )}
         </header>
+
+        {/* Moderators only: why the AI flagged it (like Reddit's mod queue "reports"). */}
+        {isFlagged && comment.flagReason && <p className="comment-flag-reason">AI: {comment.flagReason}</p>}
 
         {isEditing ? (
           <CommentForm
@@ -111,11 +160,32 @@ export function CommentItem({ comment, depth, viewer, actions }) {
         )}
 
         <div className="comment-actions">
-          {/* Comment votes are a "go deeper" item: shown now, wired up later. */}
-          <span className="comment-score">
-            <button type="button" className="comment-icon-button" disabled aria-label="Upvote (coming later)">▲</button>
+          {/* Votes, like Reddit: the arrow you chose and the score turn orange (up) or blue (down).
+              aria-pressed tells screen readers which arrow is "on". */}
+          <span className={`comment-score${myVote === 1 ? ' comment-score--up' : ''}${myVote === -1 ? ' comment-score--down' : ''}`}>
+            <button
+              type="button"
+              className="comment-icon-button comment-vote-up"
+              aria-label="Upvote"
+              aria-pressed={myVote === 1}
+              title={canVote ? 'Upvote' : 'Log in to vote'}
+              disabled={!canVote}
+              onClick={() => vote(1)}
+            >
+              ▲
+            </button>
             <span>{score}</span>
-            <button type="button" className="comment-icon-button" disabled aria-label="Downvote (coming later)">▼</button>
+            <button
+              type="button"
+              className="comment-icon-button comment-vote-down"
+              aria-label="Downvote"
+              aria-pressed={myVote === -1}
+              title={canVote ? 'Downvote' : 'Log in to vote'}
+              disabled={!canVote}
+              onClick={() => vote(-1)}
+            >
+              ▼
+            </button>
           </span>
           {canReply && (
             <button type="button" className="comment-action" onClick={() => setIsReplying(true)}>
@@ -134,6 +204,11 @@ export function CommentItem({ comment, depth, viewer, actions }) {
               onClick={() => runAction(actions.onDelete, 'Delete this comment? Replies will stay.')}
             >
               Delete
+            </button>
+          )}
+          {isFlagged && viewer.isModerator && (
+            <button type="button" className="comment-action comment-action--mod" onClick={() => runApprove()}>
+              Approve
             </button>
           )}
           {canRemove && (
@@ -164,6 +239,15 @@ export function CommentItem({ comment, depth, viewer, actions }) {
         {/* Recursion: this comment's replies are another CommentTree, one level deeper. */}
         {comment.replies.length > 0 && (
           <CommentTree comments={comment.replies} depth={depth + 1} viewer={viewer} actions={actions} />
+        )}
+
+        {/* Like Reddit: the replies that were not sent yet wait behind one link. */}
+        {comment.moreReplies > 0 && (
+          <button type="button" className="comment-more" onClick={loadMore} disabled={isLoadingMore}>
+            {isLoadingMore
+              ? 'Loading…'
+              : `${comment.moreReplies} more ${comment.moreReplies === 1 ? 'reply' : 'replies'}`}
+          </button>
         )}
       </div>
     </div>

@@ -30,6 +30,7 @@ function fromDevSession(session) {
 
 const postChoices = [
   ['main', 'Post with comments'],
+  ['busy', 'Post with a long thread'],
   ['empty', 'Post with no comments'],
   ['error', 'Server error'],
 ];
@@ -89,7 +90,8 @@ export default function App() {
         <label>
           Post
           <select value={postKey} onChange={(event) => setPostKey(event.target.value)}>
-            {postChoices.map(([key, label]) => (
+            {/* The long thread exists only on the real API (the dev server seeds it). */}
+            {postChoices.filter(([key]) => key === 'error' || data.posts[key]).map(([key, label]) => (
               <option key={key} value={key}>{label}</option>
             ))}
           </select>

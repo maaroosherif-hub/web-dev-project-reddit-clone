@@ -1,0 +1,86 @@
+.left-sidebar {
+  position: sticky; /* stays in place while the page scrolls */
+  top: var(--navbar-height);
+  flex-shrink: 0;
+  width: var(--left-sidebar-width);
+  height: calc(100vh - var(--navbar-height));
+  overflow-y: auto; /* its own scrollbar if the list is long */
+  padding: var(--space-3);
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.left-sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.left-sidebar-section:last-child {
+  border-bottom: none;
+}
+
+.left-sidebar-heading {
+  margin: var(--space-1) var(--space-3) var(--space-2);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.left-sidebar-link {
+  display: flex;
+  align-items: center;
+  min-height: 40px; /* easy to tap on phones */
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.left-sidebar-link:hover {
+  background: var(--color-bg-secondary);
+}
+
+.left-sidebar-link-active {
+  background: var(--color-bg-hover);
+  font-weight: 600;
+}
+
+.left-sidebar-empty {
+  margin: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.left-sidebar-backdrop {
+  display: none; /* only used on phones, see below */
+}
+
+/* Phone: the sidebar becomes a slide-in drawer. */
+@media (max-width: 767px) {
+  .left-sidebar {
+    position: fixed; /* floats on top of the page */
+    left: 0;
+    z-index: 90; /* above the page, below the navbar (100) */
+    width: 280px;
+    max-width: 85vw;
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+    transform: translateX(-100%); /* pushed off the left edge */
+    transition: transform 0.2s ease; /* animates the slide */
+  }
+
+  .left-sidebar-open {
+    transform: translateX(0); /* slides back in */
+  }
+
+  .left-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: var(--navbar-height) 0 0 0; /* everything under the navbar */
+    z-index: 80;
+    background: rgba(0, 0, 0, 0.4);
+  }
+}

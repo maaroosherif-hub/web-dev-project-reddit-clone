@@ -18,7 +18,7 @@ const check = (name, condition) => {
 // ---------- setup: database + app on a random free port ----------
 const mongo = await MongoMemoryServer.create();
 await mongoose.connect(mongo.getUri());
-const { users, post, emptyPost } = await seed();
+const { users, post, emptyPost, busyPost } = await seed();
 const server = createApp().listen(0);
 const BASE = `http://localhost:${server.address().port}/api`;
 
@@ -118,6 +118,74 @@ try {
   check('remove as a normal user (even the author) → 403', r.status === 403);
   r = await call('POST', `/comments/${reply.id}/remove`, { token: as.mod });
   check('remove as moderator → 200, [removed]', r.status === 200 && r.data.isRemoved && r.data.body === '');
+
+  // ---------- POST /vote ----------
+  r = await call('POST', commentsPath, { token: as.omar, body: { body: 'Vote on me' } });
+  const v = r.data;
+  check('new comment: your own upvote is a real vote (myVote 1)', v.myVote === 1 && v.upvotes === 1);
+  r = await call('GET', commentsPath, { token: as.omar });
+  check('GET as the author shows myVote 1', r.data.find((c) => c.id === v.id).myVote === 1);
+  r = await call('GET', commentsPath);
+  check('GET logged out shows myVote 0', r.data.find((c) => c.id === v.id).myVote === 0);
+
+  r = await call('POST', `/comments/${v.id}/vote`, { body: { value: 1 } });
+  check('vote without login → 401', r.status === 401);
+  r = await call('POST', `/comments/${v.id}/vote`, { token: as.baher, body: { value: 2 } });
+  check('vote value 2 → 400', r.status === 400);
+  r = await call('POST', `/comments/${v.id}/vote`, { token: as.baher, body: { value: '1' } });
+  check('vote value "1" (a string) → 400', r.status === 400);
+  r = await call('POST', `/comments/${new mongoose.Types.ObjectId()}/vote`, { token: as.baher, body: { value: 1 } });
+  check('vote on a comment that does not exist → 404', r.status === 404);
+
+  r = await call('POST', `/comments/${v.id}/vote`, { token: as.baher, body: { value: 1 } });
+  check('upvote → 2 up, myVote 1', r.status === 200 && r.data.upvotes === 2 && r.data.myVote === 1);
+  r = await call('POST', `/comments/${v.id}/vote`, { token: as.baher, body: { value: 1 } });
+  check('same upvote again does NOT count twice', r.data.upvotes === 2);
+  r = await call('POST', `/comments/${v.id}/vote`, { token: as.baher, body: { value: -1 } });
+  check('switch to downvote → 1 up, 1 down', r.data.upvotes === 1 && r.data.downvotes === 1 && r.data.myVote === -1);
+  r = await call('POST', `/comments/${v.id}/vote`, { token: as.baher, body: { value: 0 } });
+  check('take the vote back → 1 up, 0 down, myVote 0', r.data.upvotes === 1 && r.data.downvotes === 0 && r.data.myVote === 0);
+  r = await call('POST', `/comments/${v.id}/vote`, { token: as.omar, body: { value: 0 } });
+  check('author takes back their own upvote → 0 up', r.data.upvotes === 0);
+  check('no vote documents left for that comment', (await mongoose.model('CommentVote').countDocuments({ comment: v.id })) === 0);
+
+  const burst = await Promise.all(
+    Array.from({ length: 5 }, () => call('POST', `/comments/${v.id}/vote`, { token: as.mod, body: { value: 1 } }))
+  );
+  check('5 upvotes at the same moment are all OK (200)', burst.every((b) => b.status === 200));
+  const afterBurst = await mongoose.model('Comment').findById(v.id);
+  check('...but count as ONE vote', afterBurst.upvotes === 1);
+
+  r = await call('PUT', `/comments/${v.id}`, { token: as.omar, body: { body: 'Edited' } });
+  check('edit reply keeps the viewer\'s myVote (0 here, omar took it back)', r.data.myVote === 0);
+
+  // ---------- load more replies ----------
+  r = await call('GET', `/posts/${busyPost.id}/comments`);
+  const busy = r.data;
+  const question = busy.find((c) => c.body === 'Reply with your first language!');
+  const shownAnswers = busy.filter((c) => c.parentId === question.id);
+  check('busy post: only the first 5 replies are sent', shownAnswers.length === 5);
+  check('busy post: "3 more replies" on that comment', question.moreReplies === 3);
+  check('busy post: nothing deeper than depth 4 is sent', busy.every((c) => c.depth <= 4));
+  const level4 = busy.find((c) => c.body.startsWith('Level 4'));
+  check('busy post: "2 more replies" at the bottom of the deep chain', level4.moreReplies === 2);
+  check('busy post: 11 sent + 5 waiting = all 16', busy.length === 11 && busy.reduce((n, c) => n + c.moreReplies, 0) === 5);
+  check('small thread: nothing is hidden', (await call('GET', commentsPath)).data.every((c) => c.moreReplies === 0));
+
+  r = await call('GET', `/comments/${question.id}/replies`);
+  check('load more → all 8 replies of that comment', r.status === 200 && r.data.length === 8);
+  check('load more → still sorted Best (most upvoted first)', r.data[0].body === 'Mine was Python.');
+  check('load more → nothing left to load (moreReplies 0)', r.data.every((c) => c.moreReplies === 0));
+  r = await call('GET', `/comments/${level4.id}/replies`);
+  check('load more on the deep chain → its 2 replies, deeper than level 4', r.data.length === 2 && r.data.every((c) => c.depth > 4));
+  r = await call('GET', `/comments/${question.id}/replies?sort=new`);
+  check('load more with sort=new → newest first', r.data[0].body === 'Mine was Ruby.');
+  r = await call('GET', `/comments/${question.id}/replies?sort=hot`);
+  check('load more with unknown sort → 400', r.status === 400);
+  r = await call('GET', `/comments/${new mongoose.Types.ObjectId()}/replies`);
+  check('load more for a comment that does not exist → 404', r.status === 404);
+  r = await call('GET', '/comments/not-an-id/replies');
+  check('load more with an invalid id → 400', r.status === 400);
 
   // ---------- other ----------
   r = await call('GET', '/nothing-here');
