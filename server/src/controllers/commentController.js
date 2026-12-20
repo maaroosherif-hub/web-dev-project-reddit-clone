@@ -87,19 +87,18 @@ async function findCommentOr404(commentId) {
   return comment;
 }
 
-// The post a comment belongs to. A draft is invisible to everyone but its author,
-// so its comments are a 404 too (same answer as "no such post").
-async function findPostOr404(postId, user) {
-  const post = await Post().findById(postId).select('community author status');
-  const isHiddenDraft = post?.status === 'draft' && post.author.toString() !== user?.id;
-  if (!post || isHiddenDraft) throw httpError(404, 'Post not found');
+// The post a comment belongs to. Drafts are a separate model (Omar), so a draft
+// is never found here.
+async function findPostOr404(postId) {
+  const post = await Post().findById(postId).select('community author isDeleted isRemoved');
+  if (!post) throw httpError(404, 'Post not found');
   return post;
 }
 
 // New comments only on normal posts. Like Reddit, a deleted or removed post
 // keeps its comments visible, but nobody can add more.
 function assertOpen(post) {
-  if (post.status !== 'published') throw httpError(400, 'This post no longer accepts comments');
+  if (post.isDeleted || post.isRemoved) throw httpError(400, 'This post no longer accepts comments');
 }
 
 // Banned users can read but not write (Taher's ban list).
@@ -163,7 +162,7 @@ function readSort(query) {
 // Anyone can read. Returns the FLAT list; the frontend builds the tree.
 export async function getComments(req, res) {
   const sort = readSort(req.query);
-  const post = await findPostOr404(req.params.postId, req.user);
+  const post = await findPostOr404(req.params.postId);
 
   // One query for the whole thread. The { postId, path } index makes it fast.
   const comments = await withAuthor(Comment.find({ postId: post._id }));
@@ -186,7 +185,7 @@ export async function getComments(req, res) {
 export async function getReplies(req, res) {
   const sort = readSort(req.query);
   const parent = await findCommentOr404(req.params.id);
-  const post = await findPostOr404(parent.postId, req.user);
+  const post = await findPostOr404(parent.postId);
 
   const prefix = `${parent.path}${parent.id}/`; // only hex ids and "/", nothing to escape
   const replies = await withAuthor(Comment.find({ postId: parent.postId, path: { $regex: `^${prefix}` } }));
@@ -201,7 +200,7 @@ export async function getReplies(req, res) {
 export async function createComment(req, res) {
   const text = readBody(req.body?.body);
   const parentId = req.body?.parentId ?? null;
-  const post = await findPostOr404(req.params.postId, req.user);
+  const post = await findPostOr404(req.params.postId);
   assertOpen(post);
   await assertNotBanned(req.user, post);
 
@@ -240,7 +239,7 @@ export async function updateComment(req, res) {
   const comment = await findCommentOr404(req.params.id);
   assertOwner(comment, req.user, 'edit');
   if (comment.isDeleted || comment.isRemoved) throw httpError(400, 'This comment can no longer be edited');
-  const post = await findPostOr404(comment.postId, req.user);
+  const post = await findPostOr404(comment.postId);
   assertOpen(post);
   await assertNotBanned(req.user, post);
 
@@ -260,7 +259,7 @@ export async function updateComment(req, res) {
 export async function deleteComment(req, res) {
   const comment = await findCommentOr404(req.params.id);
   assertOwner(comment, req.user, 'delete');
-  const post = await findPostOr404(comment.postId, req.user);
+  const post = await findPostOr404(comment.postId);
 
   if (!comment.isDeleted) {
     comment.isDeleted = true;
@@ -276,7 +275,7 @@ export async function deleteComment(req, res) {
 // Moderators only (Taher's canModerate). Shows "[removed]".
 export async function removeComment(req, res) {
   const comment = await findCommentOr404(req.params.id);
-  const post = await findPostOr404(comment.postId, req.user);
+  const post = await findPostOr404(comment.postId);
   await assertModerator(req.user, post, 'remove');
 
   if (!comment.isRemoved) {
@@ -293,7 +292,7 @@ export async function removeComment(req, res) {
 // Moderators only: "the AI was wrong, this comment is fine". Clears the flag.
 export async function approveComment(req, res) {
   const comment = await findCommentOr404(req.params.id);
-  const post = await findPostOr404(comment.postId, req.user);
+  const post = await findPostOr404(comment.postId);
   await assertModerator(req.user, post, 'approve');
 
   if (comment.isFlagged) {
@@ -311,7 +310,7 @@ export async function voteComment(req, res) {
   if (![1, 0, -1].includes(value)) throw httpError(400, 'value must be 1, 0 or -1');
 
   const comment = await findCommentOr404(req.params.id);
-  const post = await findPostOr404(comment.postId, req.user);
+  const post = await findPostOr404(comment.postId);
   await assertNotBanned(req.user, post);
   const filter = { user: req.user.id, comment: comment._id };
 

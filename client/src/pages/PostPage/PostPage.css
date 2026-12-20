@@ -1,0 +1,7 @@
+.post-page-message {
+  padding: var(--space-4) 0;
+}
+
+.post-page-comments {
+  margin-top: var(--space-4);
+}

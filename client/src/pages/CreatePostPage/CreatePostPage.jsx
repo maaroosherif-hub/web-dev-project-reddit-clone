@@ -1,14 +1,145 @@
-import { useSearchParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
+import { Input } from '../../components/ui/Input/Input.jsx';
+import { TextArea } from '../../components/ui/Input/TextArea.jsx';
+import { Button } from '../../components/ui/Button/Button.jsx';
+import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
+import { createPost, getMyCommunities } from '../../api/api.js';
+import './CreatePostPage.css';
 
-// Create a post. Omar builds it in slice 1.
-// /submit?community=webdev preselects the community.
+// /submit (or /submit?community=webdev to preselect a community).
+// Slice 1: text posts only. Image and Link tabs come in slices 3 and 4.
 export function CreatePostPage() {
   const [searchParams] = useSearchParams();
-  const community = searchParams.get('community');
+  const navigate = useNavigate();
+
+  // The communities the user can post in (the ones they joined).
+  const [communities, setCommunities] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  // The form. The page remembers what is typed (controlled inputs).
+  const [community, setCommunity] = useState('');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Load the joined communities once, and preselect ?community=... if it's one of them.
+  useEffect(() => {
+    async function load() {
+      try {
+        const mine = await getMyCommunities();
+        setCommunities(mine);
+        const wanted = searchParams.get('community');
+        const preselected = mine.find((c) => c.name === wanted) || mine[0];
+        if (preselected) setCommunity(preselected.name);
+      } catch (err) {
+        setLoadError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    load();
+  }, [searchParams]);
+
+  async function handleSubmit(event) {
+    event.preventDefault(); // a form would normally reload the page
+
+    // Quick check in the browser for a fast message. The server checks again.
+    if (!title.trim()) {
+      setError('Title is required');
+      return;
+    }
+
+    setError('');
+    setIsSubmitting(true); // the button shows a spinner and can't be clicked twice
+    try {
+      const post = await createPost({ community, title, body });
+      // Success: go to the new post's page.
+      navigate(`/r/${post.community.name}/comments/${post.id}`);
+    } catch (err) {
+      setError(err.message); // the server's message, e.g. "You are banned from this community"
+      setIsSubmitting(false);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <PageLayout>
+        <Spinner />
+      </PageLayout>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <PageLayout>
+        <h1>Create a post</h1>
+        <p className="create-post-error">Couldn't load your communities: {loadError}</p>
+      </PageLayout>
+    );
+  }
+
+  if (communities.length === 0) {
+    return (
+      <PageLayout>
+        <h1>Create a post</h1>
+        <p>Join a community first. You can only post in communities you joined.</p>
+      </PageLayout>
+    );
+  }
+
   return (
     <PageLayout>
-      <h1>Create post{community ? ` in r/${community}` : ''}</h1>
+      <h1>Create a post</h1>
+
+      <form className="create-post-form" onSubmit={handleSubmit}>
+        <label className="create-post-label" htmlFor="create-post-community">
+          Community
+        </label>
+        <select
+          id="create-post-community"
+          className="create-post-select"
+          value={community}
+          onChange={(event) => setCommunity(event.target.value)}
+        >
+          {communities.map((c) => (
+            <option key={c.id} value={c.name}>
+              r/{c.name}
+            </option>
+          ))}
+        </select>
+
+        <Input
+          label="Title"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          maxLength={300}
+          placeholder="An interesting title"
+        />
+
+        <TextArea
+          label="Body (optional)"
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          maxLength={40000}
+          placeholder="Text"
+        />
+
+        {error && <p className="create-post-error">{error}</p>}
+
+        <div className="create-post-actions">
+          <Button variant="secondary" onClick={() => navigate(-1)} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            Post
+          </Button>
+        </div>
+      </form>
     </PageLayout>
   );
 }

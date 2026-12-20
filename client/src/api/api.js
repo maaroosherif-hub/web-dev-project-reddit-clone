@@ -47,6 +47,19 @@ export function getMyCommunities() {
   return request('/api/communities/mine');
 }
 
+// ---- Posts (Omar) ----
+
+// Create a text post. data = { community: 'webdev', title, body }
+// Returns the new post (with its id).
+export function createPost(data) {
+  return request('/api/posts', { method: 'POST', body: JSON.stringify(data) });
+}
+
+// One post by its id, with canEdit / canModerate for the current user.
+export function getPost(postId) {
+  return request(`/api/posts/${encodeURIComponent(postId)}`);
+}
+
 // ---- Comments (Baher's endpoints) ----
 // A comment: { id, postId, parentId, depth, author: { id, username } | null, body,
 //   upvotes, downvotes, myVote, moreReplies, isDeleted, isRemoved, isEdited,

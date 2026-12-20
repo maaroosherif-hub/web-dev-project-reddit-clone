@@ -1,3 +1,4 @@
+// Shared helper for posts AND comments.
 // Turns an ISO date into Reddit-style short text: "just now", "5m ago", "3h ago", "2d ago".
 export function timeAgo(isoDate) {
   const seconds = Math.floor((Date.now() - new Date(isoDate)) / 1000);
