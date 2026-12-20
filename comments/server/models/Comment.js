@@ -60,7 +60,8 @@ const commentSchema = new mongoose.Schema(
     isDeleted: { type: Boolean, default: false }, // author deleted it → "[deleted]"
     isRemoved: { type: Boolean, default: false }, // moderator removed it → "[removed]"
     isEdited: { type: Boolean, default: false }, // body changed after posting
-    isFlagged: { type: Boolean, default: false }, // AI said "borderline" → mod reviews it
+    isFlagged: { type: Boolean, default: false }, // the AI moderator thinks it breaks a rule → a mod reviews it
+    flagReason: { type: String, default: '' }, // e.g. "Be respectful — Calls the other user an idiot." (mods only)
   },
 
   // ---------------- Argument 2: options for the whole schema ----------------

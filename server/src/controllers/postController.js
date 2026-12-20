@@ -31,6 +31,8 @@ async function toPostResponse(post, userId) {
     // What the person asking may do (used for the buttons in slice 2).
     // The server checks again on every action: these only show/hide buttons.
     canEdit: isAuthor,
+    // TEMPORARY until Team 2's login: tells the page who the server thinks you are.
+    viewerId: userId.toString(),
     canModerate: await canModerate(userId, post.community),
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,

@@ -334,6 +334,23 @@
   color: var(--color-mod);
 }
 
+/* ---------------- AI flag (moderators only) ---------------- */
+.comment-flag {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.comment-flag-reason {
+  margin: 4px 0 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--color-danger);
+  background: #fdecec;
+  border-left: 3px solid var(--color-danger);
+  border-radius: 4px;
+}
+
 /* ---------------- Collapsed ---------------- */
 .comment--collapsed {
   display: flex;
@@ -375,4 +392,27 @@
   .comment-avatar {
     font-size: 10px;
   }
+}
+
+/* "N more replies": a small link-style button under the loaded replies, like Reddit. */
+.comment-more {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+  padding: 6px 8px;
+  margin-top: 2px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.comment-more:hover:not(:disabled) {
+  background: var(--color-button-ghost);
+}
+
+.comment-more:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
 }

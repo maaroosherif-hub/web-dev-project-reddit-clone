@@ -14,6 +14,8 @@ import {
   mockDeleteComment,
   mockRemoveComment,
   mockVoteComment,
+  mockGetReplies,
+  mockApproveComment,
 } from './mock/commentsMock.js';
 
 // false = use the real Express API (start it first: npm run dev:server).
@@ -82,6 +84,18 @@ export async function deleteComment(commentId) {
 export async function removeComment(commentId) {
   if (USE_MOCK) return mockRemoveComment(commentId, mockSession.isModerator, mockSession.user);
   return request(`/api/comments/${commentId}/remove`, { method: 'POST' });
+}
+
+// Moderator: "the AI's flag was wrong, this comment is fine".
+export async function approveComment(commentId) {
+  if (USE_MOCK) return mockApproveComment(commentId, mockSession.isModerator, mockSession.user);
+  return request(`/api/comments/${commentId}/approve`, { method: 'POST' });
+}
+
+// "N more replies": everything under one comment, at every depth.
+export async function getReplies(commentId, sort = 'best') {
+  if (USE_MOCK) return mockGetReplies(commentId, sort, mockSession.user);
+  return request(`/api/comments/${commentId}/replies?sort=${sort}`);
 }
 
 // value: 1 = upvote, -1 = downvote, 0 = take the vote back.

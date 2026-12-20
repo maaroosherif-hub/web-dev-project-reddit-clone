@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
 import { PostCard } from '../../components/posts/PostCard/PostCard.jsx';
+import { CommentSection } from '../../components/Comments/CommentSection.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
 import { getPost } from '../../api/api.js';
 import './PostPage.css';
@@ -50,11 +51,14 @@ export function PostPage() {
     <PageLayout>
       <PostCard post={post} isFull />
 
-      {/* Baher's CommentSection goes here (slice 7, together with him). */}
-      <section className="post-page-comments">
-        <h2 className="post-page-comments-title">Comments</h2>
-        <p className="post-page-comments-empty">Comments are coming soon.</p>
-      </section>
+      {/* Baher's comments. currentUser comes from Team 2's login later. */}
+      <div className="post-page-comments">
+        <CommentSection
+          postId={post.id}
+          currentUser={{ id: post.viewerId, username: null }}
+          isModerator={post.canModerate}
+        />
+      </div>
     </PageLayout>
   );
 }

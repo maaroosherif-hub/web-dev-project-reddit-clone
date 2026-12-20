@@ -3,6 +3,7 @@ import cors from 'cors';
 import path from 'node:path';
 import communityRoutes from './routes/communityRoutes.js';
 import postRoutes from './routes/postRoutes.js';
+import commentRoutes from './routes/commentRoutes.js';
 
 const app = express();
 
@@ -14,6 +15,9 @@ app.get('/api/health', (req, res) => {
 });
 
 // Feature routes. Each feature mounts its router here.
+// Comments first: their URLs start with /api/posts/:id/comments, and the posts
+// router asks for a login on everything it receives, which would block reading comments logged out.
+app.use('/api', commentRoutes);
 app.use('/api/communities', communityRoutes);
 app.use('/api/posts', postRoutes);
 
