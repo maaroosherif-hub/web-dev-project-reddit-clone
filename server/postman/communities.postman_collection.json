@@ -1,0 +1,1686 @@
+{
+  "info": {
+    "name": "Reddit Clone - Communities",
+    "description": "Communities API (Taher). Run in order, from top to bottom. Set the collection variables first: baseUrl (port 5001 if your Mac uses 5000 for AirPlay), community (the test community, made by the first request), modUserId and otherUserId (any two different 24-hex ids, sent as x-user-id and used by devAuth until login exists).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "community",
+      "value": "postman_test"
+    },
+    {
+      "key": "modUserId",
+      "value": "64c000000000000000000001"
+    },
+    {
+      "key": "otherUserId",
+      "value": "64c000000000000000000002"
+    },
+    {
+      "key": "postId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Communities",
+      "description": "Create, read, join and leave.",
+      "item": [
+        {
+          "name": "Create community (201, or 409 if it already exists)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) {",
+                  "  const community = pm.response.json();",
+                  "  pm.test('returns id, not _id', () => { pm.expect(community.id).to.be.a('string'); pm.expect(community).to.not.have.property('_id'); });",
+                  "  pm.test('creator is member and moderator', () => { pm.expect(community.isMember).to.eql(true); pm.expect(community.isModerator).to.eql(true); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{community}}\",\n  \"description\": \"Made by the Postman collection\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities",
+            "description": "The creator joins automatically and becomes the moderator. There is no delete route, so the second run answers 409 and the collection keeps using the same community."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{community}}\",\n  \"description\": \"Made by the Postman collection\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities"
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"name\": \"postman_test\",\n  \"description\": \"Made by the Postman collection\",\n  \"iconUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"creator\": \"64c000000000000000000001\",\n  \"memberCount\": 1,\n  \"rules\": [],\n  \"createdAt\": \"2026-12-20T18:45:07.801Z\",\n  \"id\": \"6b282233518e57e611c7296c\",\n  \"isMember\": true,\n  \"isModerator\": true,\n  \"isBanned\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create with a taken name (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('That community name is taken'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{community}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities"
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{community}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities"
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That community name is taken\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create with a bad name (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Name can only use letters, numbers and underscores'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"bad name!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities",
+            "description": "Names are 3 to 21 characters: letters, numbers and underscores. They are saved in lowercase."
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"bad name!\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Name can only use letters, numbers and underscores\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get community (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('right community', () => pm.expect(pm.response.json().name).to.eql(pm.collectionVariables.get('community')));",
+                  "pm.test('asking user is the moderator', () => pm.expect(pm.response.json().isModerator).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}",
+            "description": "isMember, isModerator and isBanned are about the user who asks."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"name\": \"postman_test\",\n  \"description\": \"Made by the Postman collection\",\n  \"iconUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"creator\": \"64c000000000000000000001\",\n  \"memberCount\": 1,\n  \"rules\": [],\n  \"createdAt\": \"2026-12-20T18:45:07.801Z\",\n  \"id\": \"6b282233518e57e611c7296c\",\n  \"isMember\": true,\n  \"isModerator\": true,\n  \"isBanned\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get a community that doesn't exist (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Community not found'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/does_not_exist_zz"
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/does_not_exist_zz"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Community not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get with a bad user id (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('You need to log in'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "not-an-id"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}",
+            "description": "devAuth answers 401 when x-user-id is not a 24-character hex id. With no header at all it uses DEV_USER_ID from server/.env."
+          },
+          "response": [
+            {
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "not-an-id"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"You need to log in\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "My communities (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('has the test community', () => pm.expect(pm.response.json().map((c) => c.name)).to.include(pm.collectionVariables.get('community')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/mine",
+            "description": "The communities the user joined, newest first. Used by the sidebar."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/mine"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"name\": \"postman_test\",\n    \"iconUrl\": \"\",\n    \"id\": \"6b282233518e57e611c7296c\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Join (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is a member now', () => pm.expect(pm.response.json().isMember).to.eql(true));",
+                  "pm.test('two members', () => pm.expect(pm.response.json().memberCount).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{otherUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/join",
+            "description": "Joining twice is fine: the count only goes up once."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{otherUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/join"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"memberCount\": 2,\n  \"isMember\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Leave (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('not a member any more', () => pm.expect(pm.response.json().isMember).to.eql(false));",
+                  "pm.test('one member', () => pm.expect(pm.response.json().memberCount).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{otherUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/join"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{otherUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/join"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"memberCount\": 1,\n  \"isMember\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Moderator leaves own community (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Moderators can\\'t leave their own community'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/join"
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/join"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Moderators can't leave their own community\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Posts in a community",
+      "description": "The community's post list, and removing a post as a moderator.",
+      "item": [
+        {
+          "name": "Setup: create a post (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('postId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{otherUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Postman test post\"\n}"
+            },
+            "url": "{{baseUrl}}/api/posts",
+            "description": "From the Posts API (Omar). Saves the post id for the next requests."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{otherUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Postman test post\"\n}"
+                },
+                "url": "{{baseUrl}}/api/posts"
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b282233518e57e611c72971\",\n  \"type\": \"text\",\n  \"title\": \"Postman test post\",\n  \"body\": \"\",\n  \"imageUrl\": \"\",\n  \"url\": \"\",\n  \"linkPreview\": null,\n  \"community\": {\n    \"id\": \"6b282233518e57e611c7296c\",\n    \"name\": \"postman_test\",\n    \"iconUrl\": \"\"\n  },\n  \"author\": {\n    \"id\": \"64c000000000000000000002\",\n    \"username\": null\n  },\n  \"score\": 0,\n  \"commentCount\": 0,\n  \"isEdited\": false,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"canEdit\": true,\n  \"viewerId\": \"64c000000000000000000002\",\n  \"canModerate\": false,\n  \"createdAt\": \"2026-12-20T18:45:07.849Z\",\n  \"updatedAt\": \"2026-12-20T18:45:07.849Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Community posts (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('has the new post', () => pm.expect(pm.response.json().posts.map((p) => p.id)).to.include(pm.collectionVariables.get('postId')));",
+                  "pm.test('is page 1', () => pm.expect(pm.response.json().page).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/posts?page=1",
+            "description": "Newest first, 10 per page. hasMore says if there is another page. Deleted and removed posts are left out."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/posts?page=1"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"posts\": [\n    {\n      \"id\": \"6b282233518e57e611c72971\",\n      \"type\": \"text\",\n      \"title\": \"Postman test post\",\n      \"body\": \"\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b282233518e57e611c7296c\",\n        \"name\": \"postman_test\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"64c000000000000000000002\",\n        \"username\": null\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-20T18:45:07.849Z\",\n      \"updatedAt\": \"2026-12-20T18:45:07.849Z\"\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove a post as a normal user (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Only moderators can do that'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{otherUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/posts/{{postId}}/remove"
+          },
+          "response": [
+            {
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{otherUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/posts/{{postId}}/remove"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Only moderators can do that\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove a post (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is removed', () => pm.expect(pm.response.json().isRemoved).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/posts/{{postId}}/remove",
+            "description": "Moderator only. The post stays in the database with isRemoved: true."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/posts/{{postId}}/remove"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b282233518e57e611c72971\",\n  \"isRemoved\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Removed post is not in the list (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('post is gone', () => pm.expect(pm.response.json().posts.map((p) => p.id)).to.not.include(pm.collectionVariables.get('postId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/posts"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/posts"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"posts\": [],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove a post that isn't in this community (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Post not found'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/posts/64b000000000000000000099/remove"
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/posts/64b000000000000000000099/remove"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Post not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove with an invalid post id (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Invalid id'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/posts/not-an-id/remove"
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/posts/not-an-id/remove"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Invalid id\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mod tools",
+      "description": "Rules, members and bans. Run in order: the last requests undo the ban.",
+      "item": [
+        {
+          "name": "Save a rule without a title (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Every rule needs a title'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rules\": [\n    {\n      \"title\": \"\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}"
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rules\": [\n    {\n      \"title\": \"\"\n    }\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Every rule needs a title\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update description and rules (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('two rules', () => pm.expect(pm.response.json().rules.length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Made by the Postman collection\",\n  \"rules\": [\n    {\n      \"title\": \"Be kind\",\n      \"description\": \"No insults.\"\n    },\n    {\n      \"title\": \"Stay on topic\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}",
+            "description": "Moderator only. Send description, rules or both. rules replaces the whole list (max 15). The name never changes."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"Made by the Postman collection\",\n  \"rules\": [\n    {\n      \"title\": \"Be kind\",\n      \"description\": \"No insults.\"\n    },\n    {\n      \"title\": \"Stay on topic\"\n    }\n  ]\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"name\": \"postman_test\",\n  \"description\": \"Made by the Postman collection\",\n  \"iconUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"creator\": \"64c000000000000000000001\",\n  \"memberCount\": 1,\n  \"rules\": [\n    {\n      \"title\": \"Be kind\",\n      \"description\": \"No insults.\"\n    },\n    {\n      \"title\": \"Stay on topic\",\n      \"description\": \"\"\n    }\n  ],\n  \"createdAt\": \"2026-12-20T18:45:07.801Z\",\n  \"id\": \"6b282233518e57e611c7296c\",\n  \"isMember\": true,\n  \"isModerator\": true,\n  \"isBanned\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update as a normal user (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Only moderators can do that'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{otherUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"hacked\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}"
+          },
+          "response": [
+            {
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{otherUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"description\": \"hacked\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Only moderators can do that\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Members (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('first member is the moderator', () => pm.expect(pm.response.json()[0].isModerator).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/members",
+            "description": "Oldest first. id is the user's id, until the User model exists."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/members"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"64c000000000000000000001\",\n    \"joinedAt\": \"2026-12-20T18:45:07.802Z\",\n    \"isModerator\": true\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Ban a user (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('right user', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('otherUserId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{otherUserId}}\",\n  \"reason\": \"spam\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans",
+            "description": "Moderator only. reason is optional (max 200 characters). If the user was a member, they stop being one."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{otherUserId}}\",\n  \"reason\": \"spam\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"64c000000000000000000002\",\n  \"memberCount\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ban the same user again (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('This user is already banned'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{otherUserId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{otherUserId}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"This user is already banned\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ban with an invalid user id (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Invalid user id'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"not-an-id\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"not-an-id\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Invalid user id\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Ban the moderator (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('You can\\'t ban the moderator'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{modUserId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{modUserId}}\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"You can't ban the moderator\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Banned users (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('has the banned user', () => pm.expect(pm.response.json().map((b) => b.id)).to.include(pm.collectionVariables.get('otherUserId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans",
+            "description": "Moderator only, newest first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"64c000000000000000000002\",\n    \"reason\": \"spam\",\n    \"bannedAt\": \"2026-12-20T18:45:07.881Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Banned users as a normal user (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Only moderators can do that'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{otherUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+          },
+          "response": [
+            {
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{otherUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/bans"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Only moderators can do that\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Join while banned (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('You are banned from r/' + pm.collectionVariables.get('community')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{otherUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/join"
+          },
+          "response": [
+            {
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{otherUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/join"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"You are banned from r/postman_test\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Unban (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('not banned', () => pm.expect(pm.response.json().isBanned).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans/{{otherUserId}}"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/bans/{{otherUserId}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"64c000000000000000000002\",\n  \"isBanned\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Unban a user who isn't banned (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('This user isn\\'t banned'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans/{{otherUserId}}"
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities/{{community}}/bans/{{otherUserId}}"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"This user isn't banned\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
