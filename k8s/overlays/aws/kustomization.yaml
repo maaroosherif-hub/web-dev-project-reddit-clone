@@ -1,0 +1,53 @@
+# EKS on AWS = the base + these changes. ACCOUNT_ID, REGION and IMAGE_TAG are filled in
+# by sed when deploying (docs/DEPLOYMENT.md), so no account details are committed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - client-hpa.yaml
+
+# Pull the images from our ECR repositories instead of the local names.
+images:
+  - name: reddit-server
+    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/reddit-server
+    newTag: IMAGE_TAG
+  - name: reddit-client
+    newName: ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/reddit-client
+    newTag: IMAGE_TAG
+
+patches:
+  # The front door is the website Service itself: type LoadBalancer makes AWS create a
+  # load balancer with a public address. The website's nginx already sends /api and
+  # /socket.io to the server (client/nginx.conf.template), so no Ingress is needed.
+  - target:
+      kind: Service
+      name: client
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: LoadBalancer
+
+  - patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: reddit
+        namespace: reddit
+
+  # 1 server pod, so the chat's live events reach everyone (no Redis adapter yet).
+  # Its autoscaler would bring it back to 3, so it goes too.
+  - target:
+      kind: Deployment
+      name: server
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata:
+        name: server
+        namespace: reddit

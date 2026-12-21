@@ -1,0 +1,21 @@
+# On AWS the server runs as 1 pod (see the chat note in docs/DEPLOYMENT.md),
+# so the autoscaler works on the website pods instead: 2 to 4 depending on CPU.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: client
+  namespace: reddit
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: client
+  minReplicas: 2
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50

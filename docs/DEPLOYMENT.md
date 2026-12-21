@@ -7,6 +7,7 @@ The app can run in 3 ways. You only need the first one to work on features.
 | Normal dev | `npm run dev` (client and server) | localhost:5173 | writing code |
 | Docker Compose | `docker compose up --build` | localhost:8080 | running everything with one command |
 | Kubernetes (kind) | see below | localhost:8081 | load balancing, self-healing, autoscaling |
+| Kubernetes on AWS (EKS) | see "Live on AWS (EKS)" | a public AWS address | the live site |
 
 Nothing here changes how the app works on your laptop. These are extra files only.
 
@@ -21,25 +22,36 @@ client/Dockerfile            builds the React app, then serves it with nginx (2 
 client/nginx.conf.template   nginx settings: serve the site, send /api to the server
 docker-compose.yml           runs server + client together
 
+k8s/base/                         the app's objects, the same in every cluster (kustomize "base")
+  kustomization.yaml              lists the files below
+  namespace.yaml                  the "reddit" namespace (a folder for our objects)
+  server-config.yaml              ConfigMap: normal settings (PORT, NODE_ENV, CLIENT_URL)
+  server-deployment.yaml          server: 3 pods, probes, resources, rolling updates
+  server-service.yaml             one fixed address for the server pods (server:5000)
+  client.yaml                     website: 2 pods + Service (client:80)
+  ingress.yaml                    front door: /api → server, everything else → website
+  server-hpa.yaml                 autoscaler: 3 to 8 server pods depending on CPU
+k8s/overlays/kind/                local cluster: the base as it is
+k8s/overlays/aws/                 EKS: images from ECR, a load balancer instead of the Ingress,
+                                  1 server pod, autoscaler on the website pods (client-hpa.yaml)
+k8s/aws/eks-cluster.yaml          the EKS cluster for eksctl (2 nodes, no NAT gateway)
+
 k8s/kind-cluster.yaml             the local cluster: 1 control plane + 2 workers
-k8s/namespace.yaml                the "reddit" namespace (a folder for our objects)
-k8s/server-config.yaml            ConfigMap: normal settings (PORT, NODE_ENV, CLIENT_URL)
 k8s/server-secrets.example.yaml   template of the Secret (no real values)
-k8s/server-deployment.yaml        server: 3 pods, probes, resources, rolling updates
-k8s/server-service.yaml           one fixed address for the server pods (server:5000)
-k8s/client.yaml                   website: 2 pods + Service (client:80)
-k8s/ingress.yaml                  front door: /api → server, everything else → website
 k8s/ingress-controller-patch.yaml runs ingress-nginx on the node that has port 8081
-k8s/server-hpa.yaml               autoscaler: 3 to 8 server pods depending on CPU
 k8s/metrics-server-patch.yaml     makes metrics-server work on kind (local only)
 ```
+
+**Kustomize** is built into kubectl (`kubectl apply -k <folder>`). The base holds what every
+cluster shares; an overlay only lists what is different for one cluster (other image names,
+another front door, fewer pods). One set of files, two clusters, no copy-paste.
 
 ## How a request travels
 
 ```
 Browser → localhost:8081
   → kind sends it to port 80 of the control-plane node
-    → ingress-nginx checks the rules in k8s/ingress.yaml
+    → ingress-nginx checks the rules in k8s/base/ingress.yaml
         /api/...      → Service "server" → one of the server pods → MongoDB Atlas
         /socket.io/...→ Service "server" (the chat's live connection, a WebSocket)
         anything else → Service "client" → one of the website pods (nginx + React)
@@ -84,8 +96,7 @@ The Secret is made straight from `server/.env`, so the password is never written
 Only the sensitive values are taken from it (database, login secret, Cloudinary key).
 
 ```bash
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/server-config.yaml
+kubectl apply -f k8s/base/namespace.yaml
 kubectl create secret generic server-secrets -n reddit \
   --from-env-file=<(grep -E '^(MONGODB_URI|JWT_SECRET|CLOUDINARY_URL)=' server/.env)
 ```
@@ -113,8 +124,7 @@ We use Ingress because it is simpler and still very common.
 ### 5. Deploy the app
 
 ```bash
-kubectl apply -f k8s/server-deployment.yaml -f k8s/server-service.yaml \
-  -f k8s/client.yaml -f k8s/ingress.yaml -f k8s/server-hpa.yaml
+kubectl apply -k k8s/overlays/kind
 kubectl rollout status deployment/server -n reddit
 kubectl rollout status deployment/client -n reddit
 ```
@@ -171,7 +181,7 @@ kubectl patch hpa server -n reddit -p '{"spec":{"minReplicas":1}}'
 kubectl scale deployment/server -n reddit --replicas=1
 ```
 
-  Put it back after the demo with `kubectl apply -f k8s/server-hpa.yaml`.
+  Put it back after the demo with `kubectl apply -k k8s/overlays/kind`.
 - The real fix is a socket.io "adapter" that lets the pods pass events to each other
   (the usual one uses Redis). It's a new library and a new pod, so it needs the group's OK first.
 
@@ -180,8 +190,8 @@ kubectl scale deployment/server -n reddit --replicas=1
 ```bash
 docker build -t reddit-server:v3 ./server
 kind load docker-image reddit-server:v3 --name reddit
-# change the image in k8s/server-deployment.yaml to reddit-server:v3, then:
-kubectl apply -f k8s/server-deployment.yaml
+# change the image in k8s/base/server-deployment.yaml to reddit-server:v3, then:
+kubectl apply -k k8s/overlays/kind
 kubectl rollout status deployment/server -n reddit
 ```
 
@@ -199,6 +209,188 @@ kubectl top pods -n reddit
 ```bash
 kind delete cluster --name reddit
 ```
+
+## Live on AWS (EKS)
+
+The same app on a real Kubernetes cluster in AWS, reachable from anywhere. Nothing in the repo
+has to change to deploy: the commands fill in your account id and image tag when they run.
+
+```
+Browser → AWS load balancer (public address, made by the "client" Service, type LoadBalancer)
+  → one of the website pods (nginx)
+      /api/...       → Service "server" → the server pod → MongoDB Atlas
+      /socket.io/... → Service "server" (chat and notifications, WebSocket)
+      anything else  → the React files
+```
+
+The website's nginx already passes `/api` and `/socket.io` on (client/nginx.conf.template), exactly like
+in Docker Compose, so AWS only needs a plain load balancer in front of it: no Ingress controller,
+no extra IAM setup. The load balancer passes the connection through as TCP, so WebSockets just work.
+
+### Cost (it bills by the hour, so delete everything when you're done)
+
+| What | Price |
+|---|---|
+| EKS cluster | $0.10 per hour |
+| 2 × t3.medium nodes | see the EC2 on-demand pricing page for your region |
+| Classic Load Balancer | about $0.025 per hour + data |
+| Public IPv4 addresses (nodes and load balancer) | $0.005 per hour each |
+
+Roughly $0.25–0.30 per hour in total, so about $12–15 for 2 days. Credits cover it, but set the alarm anyway.
+
+### 0. Budget alarm first
+
+AWS console → **Billing and Cost Management → Budgets → Create budget → Customize (advanced) →
+Cost budget** → Monthly, amount e.g. $30 → add an alert at 80% of **Actual** cost → your email.
+
+### 1. Tools and login (once)
+
+```bash
+aws --version   # already installed on your Mac; if not: brew install awscli
+brew tap aws/tap
+brew install aws/tap/eksctl
+aws configure
+```
+
+`aws configure` asks for an access key of an **IAM user** (not the root account) with admin rights,
+and a region: `eu-central-1` (Frankfurt, the one in `k8s/aws/eks-cluster.yaml`).
+Delete that access key when the project is over.
+
+Save two values for the next steps (run these in every new terminal):
+
+```bash
+export REGION=eu-central-1
+export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+export REGISTRY=$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com
+```
+
+### 2. Create the cluster (about 15–20 minutes)
+
+```bash
+eksctl create cluster -f k8s/aws/eks-cluster.yaml
+kubectl get nodes
+```
+
+eksctl creates the network, the cluster and 2 nodes, and points `kubectl` at the new cluster.
+It also installs metrics-server, which the autoscaler needs.
+To go back to the local cluster later: `kubectl config use-context kind-reddit`.
+
+### 3. Image registry (ECR) and images
+
+The nodes may pull from ECR in the same account by default (eksctl gives them that permission),
+so no password is stored in the cluster.
+
+```bash
+aws ecr create-repository --repository-name reddit-server --region $REGION
+aws ecr create-repository --repository-name reddit-client --region $REGION
+aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $REGISTRY
+```
+
+Build and push. The tag is the git commit, so every version has its own name:
+
+```bash
+export TAG=$(git rev-parse --short HEAD)
+docker build --platform linux/amd64 -t $REGISTRY/reddit-server:$TAG ./server
+docker build --platform linux/amd64 -t $REGISTRY/reddit-client:$TAG ./client
+docker push $REGISTRY/reddit-server:$TAG
+docker push $REGISTRY/reddit-client:$TAG
+```
+
+### 4. Secret from server/.env
+
+Same as kind. The values never go into a file in git.
+
+```bash
+kubectl apply -f k8s/base/namespace.yaml
+kubectl create secret generic server-secrets -n reddit \
+  --from-env-file=<(grep -E '^(MONGODB_URI|JWT_SECRET|CLOUDINARY_URL|OPENAI_API_KEY)=' server/.env)
+```
+
+Atlas → Network Access must allow the nodes. If it already allows `0.0.0.0/0`, nothing to do.
+
+### 5. Deploy
+
+The aws overlay has `ACCOUNT_ID`, `REGION` and `IMAGE_TAG` as placeholders; `sed` fills them in on the way to kubectl:
+
+```bash
+kubectl kustomize k8s/overlays/aws \
+  | sed "s/ACCOUNT_ID/$ACCOUNT_ID/g; s/REGION/$REGION/g; s/IMAGE_TAG/$TAG/g" \
+  | kubectl apply -f -
+kubectl rollout status deployment/server -n reddit
+kubectl rollout status deployment/client -n reddit
+```
+
+### 6. Open the site
+
+```bash
+kubectl get service client -n reddit
+```
+
+Wait until `EXTERNAL-IP` shows a name like `xxxx.eu-central-1.elb.amazonaws.com` (a few minutes, then
+DNS needs another 1–3 minutes). Open `http://<that name>`.
+
+Optional, for neatness: tell the server its public address (CORS), then restart it:
+
+```bash
+export SITE=http://$(kubectl get service client -n reddit -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+kubectl patch configmap server-config -n reddit -p "{\"data\":{\"CLIENT_URL\":\"$SITE\"}}"
+kubectl rollout restart deployment/server -n reddit
+```
+
+It's plain HTTP (no certificate). That's fine for a 2-day demo; don't reuse real passwords on it.
+
+### What's different from kind, and why
+
+- **1 server pod, autoscaler on the website.** With several server pods, a live chat message or
+  notification only reaches people connected to the same pod (see "Chat with several server pods").
+  So the live site runs 1 server pod and autoscales the website pods (2 to 4) instead.
+  The real fix is the socket.io Redis adapter + a Redis pod; then the server can scale again.
+- **Load balancer instead of Ingress.** One AWS load balancer straight to the website's nginx,
+  which already knows where `/api` and `/socket.io` go.
+- **Login limit and IP addresses.** The load balancer passes TCP through, so the server sees the
+  load balancer's address, not the visitor's. The "5 wrong passwords" limit then counts per username
+  for everyone together. Acceptable for a demo; a real site would turn on proxy protocol.
+
+### Release a new version
+
+```bash
+export TAG=$(git rev-parse --short HEAD)
+docker build --platform linux/amd64 -t $REGISTRY/reddit-server:$TAG ./server
+docker push $REGISTRY/reddit-server:$TAG
+# same two lines for the client if it changed, then step 5 again
+```
+
+### Demos on the live cluster
+
+```bash
+kubectl get pods,svc,hpa -n reddit -o wide        # pods spread over the 2 nodes
+kubectl delete pod -n reddit -l app=client --wait=false   # self-healing: new pods appear
+kubectl top pods -n reddit                        # metrics-server
+```
+
+### Tear down (do all of it)
+
+Delete the app first, so Kubernetes removes the load balancer it created; then the cluster:
+
+```bash
+kubectl delete namespace reddit
+eksctl delete cluster -f k8s/aws/eks-cluster.yaml --wait
+aws ecr delete-repository --repository-name reddit-server --force --region $REGION
+aws ecr delete-repository --repository-name reddit-client --force --region $REGION
+```
+
+Then check nothing is left (each should print an empty list):
+
+```bash
+aws elb describe-load-balancers --region $REGION --query 'LoadBalancerDescriptions[].LoadBalancerName'
+aws ec2 describe-instances --region $REGION --filters Name=instance-state-name,Values=running --query 'Reservations[].Instances[].InstanceId'
+aws ec2 describe-volumes --region $REGION --filters Name=status,Values=available --query 'Volumes[].VolumeId'
+aws ec2 describe-addresses --region $REGION --query 'Addresses[].PublicIp'
+```
+
+Also look at **CloudFormation** in the console: the `eksctl-reddit-*` stacks should be gone.
+If `eksctl delete` fails, it's usually a leftover load balancer or security group: delete it in the
+EC2 console and run the delete again.
 
 ## Problems we hit
 

@@ -1,0 +1,6 @@
+# Local kind cluster: the base exactly as it is
+# (ingress-nginx in front, images loaded with "kind load").
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
