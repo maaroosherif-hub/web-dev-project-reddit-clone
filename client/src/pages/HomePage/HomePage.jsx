@@ -88,6 +88,8 @@ export function HomePage() {
           >
             <option value="day">Today</option>
             <option value="week">This week</option>
+            <option value="month">This month</option>
+            <option value="year">This year</option>
             <option value="all">All time</option>
           </select>
         )}

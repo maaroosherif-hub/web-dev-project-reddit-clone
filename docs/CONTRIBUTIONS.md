@@ -71,3 +71,4 @@ Fixes done for teammates who were unavailable:
 - Vote buttons, sort tabs and the vote/feed API calls (#16)
 - Vote route with an atomic score update (#23)
 - Home feed: New/Top, Top by day/week/all time, infinite scroll (#24)
+- Top by month and year added later by Taher (this PR)
