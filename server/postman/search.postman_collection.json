@@ -1,0 +1,689 @@
+{
+  "info": {
+    "name": "Reddit Clone - Search",
+    "description": "Search API (Etribby). Run in order: the Setup folder makes a user, a community and a post with known names, then every search request checks it finds them. Set baseUrl first (port 5001 if your Mac uses 5000 for AirPlay).\n\nEvery search takes ?q= (2 to 100 characters; shorter = empty lists, longer or missing = 400).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup",
+      "description": "Makes a user, a community and a post with known names to search for.",
+      "item": [
+        {
+          "name": "Sign up the test user (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{username}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/signup",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{username}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That username is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.json().token) pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"<the login token>\",\n  \"user\": {\n    \"username\": \"postman_searcher\",\n    \"email\": \"postman_searcher@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T19:31:35.017Z\",\n    \"updatedAt\": \"2026-12-21T19:31:35.017Z\",\n    \"id\": \"6b297e970db0d0a9cb63e098\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.json().token) pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create the test community (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{community}}\",\n  \"description\": \"Used by the search collection\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{community}}\",\n  \"description\": \"Used by the search collection\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That community name is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a post to find (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Searchable zebra post\",\n  \"body\": \"Made by the search collection.\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/posts",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Searchable zebra post\",\n  \"body\": \"Made by the search collection.\"\n}"
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b297ea10db0d0a9cb63e0a4\",\n  \"type\": \"text\",\n  \"title\": \"Searchable zebra post\",\n  \"body\": \"Made by the search collection.\",\n  \"imageUrl\": \"\",\n  \"url\": \"\",\n  \"linkPreview\": null,\n  \"community\": {\n    \"id\": \"6b297e970db0d0a9cb63e099\",\n    \"name\": \"postman_search\",\n    \"iconUrl\": \"\"\n  },\n  \"author\": {\n    \"id\": \"6b297e970db0d0a9cb63e098\",\n    \"username\": \"postman_searcher\"\n  },\n  \"score\": 0,\n  \"commentCount\": 0,\n  \"isEdited\": false,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"canEdit\": true,\n  \"canDelete\": true,\n  \"canModerate\": true,\n  \"createdAt\": \"2026-12-21T19:31:45.177Z\",\n  \"updatedAt\": \"2026-12-21T19:31:45.177Z\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('postId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Suggestions for the dropdown (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/suggestions?q=postman_se",
+        "description": "The live dropdown under the search bar: up to 5 communities and 5 users whose name starts with q."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/suggestions?q=postman_se"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"communities\": [\n    {\n      \"id\": \"6b297e970db0d0a9cb63e099\",\n      \"name\": \"postman_search\",\n      \"description\": \"Used by the search collection\",\n      \"iconUrl\": \"\",\n      \"memberCount\": 1\n    }\n  ],\n  \"users\": [\n    {\n      \"id\": \"6b297e970db0d0a9cb63e098\",\n      \"username\": \"postman_searcher\",\n      \"displayName\": \"\",\n      \"avatarUrl\": \"\"\n    }\n  ]\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test('finds the community', () => pm.expect(data.communities.map((c) => c.name)).to.include(pm.collectionVariables.get('community')));",
+              "pm.test('finds the user', () => pm.expect(data.users.map((u) => u.username)).to.include(pm.collectionVariables.get('username')));",
+              "pm.test('at most 5 of each', () => { pm.expect(data.communities.length <= 5).to.eql(true); pm.expect(data.users.length <= 5).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suggestions with 1 letter: nothing (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/suggestions?q=p",
+        "description": "Less than 2 letters is too short to search, so the lists are empty."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/suggestions?q=p"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"communities\": [],\n  \"users\": []\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('empty lists', () => pm.expect(pm.response.json()).to.eql({ communities: [], users: [] }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search without q (400)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/suggestions"
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/suggestions"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Invalid search query\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "pm.test('message', () => pm.expect(pm.response.json().message).to.eql('Invalid search query'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search longer than 100 characters (400)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/posts?q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/posts?q=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Invalid search query\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Communities (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/communities?q={{community}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/communities?q={{community}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"communities\": [\n    {\n      \"id\": \"6b297e970db0d0a9cb63e099\",\n      \"name\": \"postman_search\",\n      \"description\": \"Used by the search collection\",\n      \"iconUrl\": \"\",\n      \"memberCount\": 1\n    }\n  ]\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const c = pm.response.json().communities.find((x) => x.name === pm.collectionVariables.get('community'));",
+              "pm.test('finds the community', () => pm.expect(c).to.be.a('object'));",
+              "pm.test('has memberCount', () => pm.expect(c.memberCount).to.be.a('number'));",
+              "pm.test('ids are id, not _id', () => pm.response.json().communities.forEach((x) => { pm.expect(x.id).to.be.a('string'); pm.expect(x).to.not.have.property('_id'); }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Posts by title (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/posts?q=zebra"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/posts?q=zebra"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"posts\": [\n    {\n      \"id\": \"6b297ea10db0d0a9cb63e0a4\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:45.177Z\"\n    },\n    {\n      \"id\": \"6b297ea00db0d0a9cb63e0a1\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:44.175Z\"\n    },\n    {\n      \"id\": \"6b297e9f0db0d0a9cb63e09e\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:43.153Z\"\n    },\n    {\n      \"id\": \"6b297e970db0d0a9cb63e09b\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:35.493Z\"\n    }\n  ]\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const p = pm.response.json().posts.find((x) => x.id === pm.collectionVariables.get('postId'));",
+              "pm.test('finds the post', () => pm.expect(p).to.be.a('object'));",
+              "pm.test('has the community and author names', () => { pm.expect(p.community.name).to.eql(pm.collectionVariables.get('community')); pm.expect(p.author.username).to.eql(pm.collectionVariables.get('username')); });",
+              "pm.test('ids are id, not _id', () => pm.response.json().posts.forEach((x) => { pm.expect(x.id).to.be.a('string'); pm.expect(x).to.not.have.property('_id'); }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Posts by author name (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/posts?q={{username}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/posts?q={{username}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"posts\": [\n    {\n      \"id\": \"6b297ea10db0d0a9cb63e0a4\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:45.177Z\"\n    },\n    {\n      \"id\": \"6b297ea00db0d0a9cb63e0a1\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:44.175Z\"\n    },\n    {\n      \"id\": \"6b297e9f0db0d0a9cb63e09e\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:43.153Z\"\n    },\n    {\n      \"id\": \"6b297e970db0d0a9cb63e09b\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:35.493Z\"\n    }\n  ]\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('finds the post by its author', () => pm.expect(pm.response.json().posts.map((x) => x.id)).to.include(pm.collectionVariables.get('postId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/users?q={{username}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/users?q={{username}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"users\": [\n    {\n      \"id\": \"6b297e970db0d0a9cb63e098\",\n      \"username\": \"postman_searcher\",\n      \"displayName\": \"\",\n      \"bio\": \"\",\n      \"avatarUrl\": \"\"\n    }\n  ]\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const u = pm.response.json().users.find((x) => x.username === pm.collectionVariables.get('username'));",
+              "pm.test('finds the user', () => pm.expect(u).to.be.a('object'));",
+              "pm.test('never sends the email', () => pm.expect(u).to.not.have.property('email'));",
+              "pm.test('ids are id, not _id', () => pm.response.json().users.forEach((x) => { pm.expect(x.id).to.be.a('string'); pm.expect(x).to.not.have.property('_id'); }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Media: image posts only (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/media?q=zebra"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/media?q=zebra"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"media\": []\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('only image posts', () => pm.response.json().media.forEach((p) => pm.expect(p.type).to.eql('image')));",
+              "pm.test('the text post is not here', () => pm.expect(pm.response.json().media.map((p) => p.id)).to.not.include(pm.collectionVariables.get('postId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Special characters are searched as text (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/search/posts?q=((zebra",
+        "description": "Characters like ( or * mean something in a regex. The server escapes them, so they can't break the search."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/search/posts?q=((zebra"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"posts\": [\n    {\n      \"id\": \"6b297ea00db0d0a9cb63e0a1\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:44.175Z\"\n    },\n    {\n      \"id\": \"6b297ea10db0d0a9cb63e0a4\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:45.177Z\"\n    },\n    {\n      \"id\": \"6b297e9f0db0d0a9cb63e09e\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:43.153Z\"\n    },\n    {\n      \"id\": \"6b297e970db0d0a9cb63e09b\",\n      \"type\": \"text\",\n      \"title\": \"Searchable zebra post\",\n      \"body\": \"Made by the search collection.\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b297e970db0d0a9cb63e099\",\n        \"name\": \"postman_search\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"6b297e970db0d0a9cb63e098\",\n        \"username\": \"postman_searcher\"\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T19:31:35.493Z\"\n    }\n  ]\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('a list, no crash', () => pm.expect(pm.response.json().posts).to.be.a('object'));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "username",
+      "value": "postman_searcher"
+    },
+    {
+      "key": "password",
+      "value": "postman-test-123"
+    },
+    {
+      "key": "community",
+      "value": "postman_search"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "postId",
+      "value": ""
+    }
+  ]
+}

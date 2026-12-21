@@ -19,6 +19,61 @@ erDiagram
     USER }|--o{ CONVERSATION : "chats in (2 users)"
     CONVERSATION ||--o{ MESSAGE : contains
     USER ||--o{ MESSAGE : sends
+    USER ||--o{ COMMENT : writes
+    POST ||--o{ COMMENT : has
+    COMMENT |o--o{ COMMENT : "replies to"
+    USER ||--o{ COMMENT_VOTE : casts
+    COMMENT ||--o{ COMMENT_VOTE : receives
+    USER ||--o{ VOTE : casts
+    POST ||--o{ VOTE : receives
+
+    USER {
+        ObjectId _id PK
+        string username UK "3-20 chars, lowercase, a-z 0-9 _ -"
+        string email UK "lowercase"
+        string passwordHash "bcrypt hash, never sent (select false)"
+        string displayName "max 30"
+        string bio "max 200"
+        string avatarUrl
+        string passwordResetHash "forgot password, never sent"
+        date passwordResetExpires "never sent"
+        date createdAt "cake day"
+        date updatedAt
+    }
+
+    COMMENT {
+        ObjectId _id PK
+        ObjectId postId FK "Post"
+        ObjectId parentId FK "Comment, null = top-level"
+        string path "ancestry, e.g. c1/c5/"
+        ObjectId author FK "User"
+        string body "required while alive, max 10000"
+        number upvotes "min 0"
+        number downvotes "min 0"
+        boolean isDeleted "author deleted it"
+        boolean isRemoved "a moderator removed it"
+        boolean isEdited
+        boolean isFlagged "the AI moderator flagged it"
+        string flagReason "mods only"
+        date createdAt
+        date updatedAt
+    }
+
+    COMMENT_VOTE {
+        ObjectId _id PK
+        ObjectId user FK "User"
+        ObjectId comment FK "Comment"
+        number value "1 or -1"
+        date createdAt
+        date updatedAt
+    }
+
+    VOTE {
+        ObjectId _id PK
+        ObjectId user FK "User"
+        ObjectId post FK "Post"
+        number value "1 or -1"
+    }
 
     COMMUNITY {
         ObjectId _id PK
@@ -111,6 +166,40 @@ erDiagram
     }
 ```
 
+## Users (Marwan)
+
+- **Passwords** are never stored, only a bcrypt hash (`passwordHash`). It has `select: false`, so a normal query never loads it, and `toJSON` removes it in case one does.
+- **Forgot password** keeps only a hash of the one-time code and when it expires. Both are `select: false` too.
+- `username` and `email` are saved in lowercase, so "Marwan" and "marwan" are the same account.
+
+| Collection | Index | Why |
+| --- | --- | --- |
+| User | `username` (unique) | one account per name; login and profile pages |
+| User | `email` (unique) | one account per email; login |
+| User | `username` + `displayName` (text) | search |
+
+## Comments (Baher, Omar)
+
+- **Nested replies** use `parentId` (the comment it answers) and `path` (all its ancestors, e.g. `c1/c5/`), so a whole thread loads with one query sorted by `path`.
+- **Deleted / removed** comments stay so the replies under them keep their place. The text is erased and shown as `[deleted]` or `[removed]`.
+- **Votes:** the comment keeps only the counts (`upvotes`, `downvotes`). **CommentVote** remembers who voted which way, so nobody votes twice. "No vote" is no document at all.
+- **AI moderation** sets `isFlagged` and `flagReason` for moderators to review.
+
+| Collection | Index | Why |
+| --- | --- | --- |
+| Comment | `postId` + `path` | a post's whole thread in order |
+| Comment | `author` + `createdAt` | a user's comments, newest first (profile) |
+| CommentVote | `user` + `comment` (unique) | one vote per user per comment; "my votes on these comments" |
+
+## Voting (Youssef)
+
+- **Vote** means "this user voted on this post": `value` is 1 or -1. Taking a vote back deletes the document.
+- The post's `score` is changed with `$inc` in the same request, so lists never count votes.
+
+| Collection | Index | Why |
+| --- | --- | --- |
+| Vote | `user` + `post` (unique) | one vote per user per post; "my votes on these posts" (`userVote`) |
+
 ## Communities and saved posts (Taher)
 
 - **Rule** is not a collection. It lives inside its community: `title` (required, max 100) and `description` (max 500).
@@ -160,4 +249,3 @@ erDiagram
 | Post | `title` + `body` (text) | search |
 | Draft | `author` + `updatedAt` | my drafts, last saved first |
 
-`User` (Team 2) is shown without fields until Team 2 adds them.
