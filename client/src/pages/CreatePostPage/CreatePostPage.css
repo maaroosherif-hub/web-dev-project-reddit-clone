@@ -43,6 +43,8 @@
 
 .create-post-actions {
   display: flex;
+  flex-wrap: wrap; /* three buttons may not fit on a phone */
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
 }
@@ -82,4 +84,18 @@
   .create-post-select {
     max-width: none; /* full width on phones */
   }
+}
+
+/* Drafts (slice 6) */
+.create-post-draft-label {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* Pushes the buttons to the right, with "Draft saved" before them. */
+.create-post-draft-saved {
+  margin-right: auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }

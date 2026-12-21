@@ -187,6 +187,38 @@ export function deletePost(postId) {
   return request(`/api/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
 }
 
+// ---- Drafts (slice 6): private, only the logged-in user's own ----
+
+// My drafts, last saved first: [{ id, type, title, body, url, community, updatedAt }]
+export function getDrafts() {
+  return request('/api/drafts');
+}
+
+export function getDraft(draftId) {
+  return request(`/api/drafts/${encodeURIComponent(draftId)}`);
+}
+
+// data = { type, community, title, body, url }. Half-finished is fine for a draft.
+export function createDraft(data) {
+  return request('/api/drafts', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function updateDraft(draftId, data) {
+  return request(`/api/drafts/${encodeURIComponent(draftId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export function deleteDraft(draftId) {
+  return request(`/api/drafts/${encodeURIComponent(draftId)}`, { method: 'DELETE' });
+}
+
+// Turns the draft into a real post (same checks as createPost). Returns the new post.
+export function publishDraft(draftId) {
+  return request(`/api/drafts/${encodeURIComponent(draftId)}/publish`, { method: 'POST' });
+}
+
 // ---- Saved posts (Taher's endpoints) ----
 
 // My saved posts, the last one I saved first: { posts, page, hasMore } (10 per page)
