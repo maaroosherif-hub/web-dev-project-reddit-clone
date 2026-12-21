@@ -2,6 +2,7 @@ import mongoose from '../config/mongoose.js';
 import Vote from '../models/Vote.js';
 import { httpError } from '../utils/httpError.js'
 import Post from '../models/Post.js';
+import { notifyUpvote } from '../utils/notify.js';
 
 
 // Saves the new vote and returns the vote as it was BEFORE (or null if there was none).
@@ -33,7 +34,7 @@ export async function votePost(req, res, next) {
         const userId = req.user.id;
         if (!mongoose.isValidObjectId(postId)) throw httpError(400, 'Invalid id')
         if (![1, -1, 0].includes(value)) throw httpError(400, 'value must be 1,-1 or 0');
-            const post = await Post.findById(postId).select('isDeleted isRemoved');
+            const post = await Post.findById(postId).select('isDeleted isRemoved author community');
         if (!post || post.isDeleted || post.isRemoved) throw httpError(404, 'Post not found');
             const previous = value === 0
             ? await Vote.findOneAndDelete({ user: userId, post: postId })
@@ -46,6 +47,8 @@ export async function votePost(req, res, next) {
         { new: true }
         ).select('score');
         res.json({ id: postId, score: updated.score, userVote: value === 0 ? null : value });
+        // A NEW upvote tells the author (switching or removing a vote doesn't).
+        if (value === 1 && oldValue !== 1) notifyUpvote({ post, actor: userId });
     } 
     
     catch (err) {

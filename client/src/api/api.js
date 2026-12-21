@@ -440,3 +440,23 @@ export function sendMessage(chatId, body) {
 export function markChatRead(chatId) {
   return request(`/api/chats/${encodeURIComponent(chatId)}/read`, { method: 'POST' });
 }
+
+// ---- Notifications. Live ones come from api/socket.js ("notification:new") ----
+
+// { notifications: [{ id, type, actor, post, community, count, readAt, updatedAt }], page, hasMore }
+export function getNotifications(page = 1) {
+  return request(`/api/notifications?page=${page}`);
+}
+
+// { count }: the number on the bell
+export function getUnreadNotificationCount() {
+  return request('/api/notifications/unread-count');
+}
+
+export function markNotificationRead(id) {
+  return request(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' });
+}
+
+export function markAllNotificationsRead() {
+  return request('/api/notifications/read-all', { method: 'POST' });
+}

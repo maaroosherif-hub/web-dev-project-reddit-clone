@@ -22,6 +22,7 @@ import { limitThread } from '../utils/limitThread.js';
 import { canModerate, isBanned } from '../utils/moderation.js';
 import { moderateInBackground } from '../utils/aiModeration.js';
 import { httpError } from '../utils/httpError.js';
+import { notify } from '../utils/notify.js';
 
 const MAX_LENGTH = 10000;
 
@@ -212,8 +213,9 @@ export async function createComment(req, res) {
 
   // Replying: the parent must exist, be on THIS post, and still be visible.
   let path = '';
+  let parent = null;
   if (parentId) {
-    const parent = await Comment.findById(parentId);
+    parent = await Comment.findById(parentId);
     if (!parent || !parent.postId.equals(post._id)) throw httpError(404, 'Parent comment not found');
     if (parent.isDeleted || parent.isRemoved) throw httpError(400, 'You cannot reply to this comment');
     path = `${parent.path}${parent.id}/`; // materialized path: parent's path + the parent
@@ -237,6 +239,16 @@ export async function createComment(req, res) {
 
   // AFTER answering: the AI checks the comment in the background (utils/aiModeration.js).
   moderateInBackground(comment);
+
+  // Tell the parent comment's author (a reply) or the post's author (a new comment).
+  notify({
+    user: parent ? parent.author : post.author,
+    type: parent ? 'reply_to_comment' : 'comment_on_post',
+    actor: req.user.id,
+    post: post._id,
+    comment: comment._id,
+    community: post.community,
+  });
 }
 
 // PUT /api/comments/:id    body: { body }

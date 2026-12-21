@@ -6,6 +6,7 @@ import { Avatar } from '../ui/Avatar/Avatar.jsx';
 import { Dropdown } from '../ui/Dropdown/Dropdown.jsx';
 import { getSearchSuggestions } from '../../api/api.js';
 import { ChatNavButton } from '../Chat/ChatNavButton.jsx';
+import { NotificationBell } from '../Notifications/NotificationBell.jsx';
 import './Navbar.css';
 
 export function Navbar({ onMenuClick }) {
@@ -195,6 +196,7 @@ export function Navbar({ onMenuClick }) {
       </Button>
 
       <ChatNavButton />
+      <NotificationBell />
 
       {user ? (
         <Dropdown
