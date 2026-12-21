@@ -2,6 +2,20 @@ import Community from '../models/Community.js';
 import Post from '../models/Post.js';
 import User from '../models/User.js';
 
+
+function mergeSearchResults(prefixMatches, textMatches) {
+    const uniqueResults = new Map();
+
+    for (const item of [...prefixMatches, ...textMatches]) {
+        const id = item._id.toString();
+
+        if (!uniqueResults.has(id)) {
+            uniqueResults.set(id, item);
+        }
+    }
+
+    return [...uniqueResults.values()].slice(0, 20);
+}
 export const searchSuggestions = async (req, res, next) => {
     try {
         const q = req.query.q;
@@ -74,15 +88,30 @@ export const searchCommunities = async (req, res, next) => {
             return res.json({ communities: [] });
         }
 
-        const communities = await Community.find({
-            $text: { $search: query }
-        })
-            .select('_id name description iconUrl memberCount')
-            .sort({
-                score: { $meta: 'textScore' },
-                memberCount: -1
+        const escapedQuery = query.toLowerCase().replace(
+            /[.*+?^${}()|[\]\\]/g, '\\$&'
+        );
+
+        const [prefixMatches, textMatches] = await Promise.all([
+            Community.find({
+                name: { $regex: '^' + escapedQuery }
             })
-            .limit(20);
+                .select('_id name description iconUrl memberCount')
+                .sort({ memberCount: -1 })
+                .limit(20),
+
+            Community.find({
+                $text: { $search: query }
+            })
+                .select('_id name description iconUrl memberCount')
+                .sort({
+                    score: { $meta: 'textScore' },
+                    memberCount: -1
+                })
+                .limit(20)
+        ]);
+
+        const communities = mergeSearchResults(prefixMatches, textMatches);
 
         res.json({
             communities: communities.map(community => ({
@@ -115,19 +144,43 @@ export const searchPosts = async (req, res, next) => {
         if (query.length < 2) {
             return res.json({ posts: [] });
         }
-        const posts = await Post.find({
-            $text: { $search: query },
-            isDeleted: false,
-            isRemoved: false
-        })
-            .select('_id type title body imageUrl url linkPreview community author score commentCount isEdited createdAt')
-            .sort({ relevance: { $meta: 'textScore' } })
-            .limit(20)
-            .populate('community', 'name iconUrl')
-            .populate('author', 'username');
+        const escapedQuery = query.replace(
+            /[.*+?^${}()|[\]\\]/g, '\\$&'
+        );
+
+        const [prefixMatches, textMatches] = await Promise.all([
+            Post.find({
+                title: {
+                    $regex: '\\b' + escapedQuery,
+                    $options: 'i'
+                },
+                isDeleted: false,
+                isRemoved: false
+            })
+                .select('_id type title body imageUrl url linkPreview community author score commentCount isEdited createdAt')
+                .sort({ createdAt: -1 })
+                .limit(20)
+                .populate('community', 'name iconUrl')
+                .populate('author', 'username'),
+
+            Post.find({
+                $text: { $search: query },
+                isDeleted: false,
+                isRemoved: false
+            })
+                .select('_id type title body imageUrl url linkPreview community author score commentCount isEdited createdAt')
+                .sort({ relevance: { $meta: 'textScore' } })
+                .limit(20)
+                .populate('community', 'name iconUrl')
+                .populate('author', 'username')
+        ]);
+
+        const posts = mergeSearchResults(
+            prefixMatches.filter(post => post.community !== null),
+            textMatches.filter(post => post.community !== null)
+        );
         res.json({
             posts: posts
-                .filter(post => post.community !== null)
                 .map(post => ({
                     id: post._id.toString(),
                     type: post.type,
@@ -175,13 +228,27 @@ export const searchUsers = async (req, res, next) => {
             return res.json({ users: [] });
         }
 
-        const users = await User.find({
-            $text: { $search: query }
-        })
-            .select('_id username displayName bio avatarUrl')
-            .sort({ relevance: { $meta: 'textScore' } })
-            .limit(20);
+        const escapedQuery = query.toLowerCase().replace(
+            /[.*+?^${}()|[\]\\]/g, '\\$&'
+        );
 
+        const [prefixMatches, textMatches] = await Promise.all([
+            User.find({
+                username: { $regex: '^' + escapedQuery }
+            })
+                .select('_id username displayName bio avatarUrl')
+                .sort({ username: 1 })
+                .limit(20),
+
+            User.find({
+                $text: { $search: query }
+            })
+                .select('_id username displayName bio avatarUrl')
+                .sort({ relevance: { $meta: 'textScore' } })
+                .limit(20)
+        ]);
+
+        const users = mergeSearchResults(prefixMatches, textMatches);
         res.json({
             users: users.map(user => ({
                 id: user._id.toString(),
