@@ -7,6 +7,7 @@ import {
   readToken,
   login as loginRequest,
   signup as signupRequest,
+  resetPassword as resetPasswordRequest,
 } from '../api/api.js';
 import { AuthModal } from '../components/AuthModal/AuthModal.jsx';
 
@@ -110,12 +111,21 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
+  // Forgot password, step 2 (ResetPasswordPage): set the new password, and
+  // the server logs you in at the same time (it answers { token, user }).
+  async function resetPassword(code, newPassword) {
+    const data = await resetPasswordRequest(code, newPassword);
+    setToken(data.token);
+    setUser(data.user);
+    return data.user;
+  }
+
   function logout() {
     setToken('');
     setUser(null);
   }
 
-  // view: 'login' | 'signup'
+  // view: 'login' | 'signup' | 'forgot'
   function openAuthModal(view = 'login') {
     setModalNotice('');
     setModalView(view);
@@ -127,6 +137,7 @@ export function AuthProvider({ children }) {
     isLoading,
     login,
     signup,
+    resetPassword,
     logout,
     updateUser: setUser, // after editing the profile, so the navbar shows the new picture
     openAuthModal,

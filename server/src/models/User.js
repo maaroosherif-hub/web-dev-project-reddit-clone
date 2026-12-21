@@ -50,6 +50,11 @@ const userSchema = new mongoose.Schema(
     },
 
     avatarUrl: { type: String, default: '' },
+
+    // "Forgot password": a hash of the one-time reset code, and when it stops working.
+    // Empty most of the time. select: false = never loaded unless we ask.
+    passwordResetHash: { type: String, select: false },
+    passwordResetExpires: { type: Date, select: false },
   },
   {
     // Adds createdAt (shown as "cake day") and updatedAt.
@@ -64,6 +69,8 @@ const userSchema = new mongoose.Schema(
       transform: (doc, ret) => {
         delete ret._id;
         delete ret.passwordHash;
+        delete ret.passwordResetHash;
+        delete ret.passwordResetExpires;
       },
     },
   }

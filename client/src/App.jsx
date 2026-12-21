@@ -15,6 +15,7 @@ import { SearchPage } from './pages/SearchPage/SearchPage.jsx';
 import { SavedPage } from './pages/SavedPage/SavedPage.jsx';
 import { DraftsPage } from './pages/DraftsPage/DraftsPage.jsx';
 import { SettingsPage } from './pages/SettingsPage/SettingsPage.jsx';
+import { ResetPasswordPage } from './pages/ResetPasswordPage/ResetPasswordPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage.jsx';
 import { UiPreviewPage } from './pages/UiPreviewPage/UiPreviewPage.jsx';
 import './App.css';
@@ -71,6 +72,7 @@ export default function App() {
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/drafts" element={<DraftsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             {/* Dev-only page showing every UI piece (hidden in the deployed site). */}
             {import.meta.env.DEV && <Route path="/dev/ui" element={<UiPreviewPage />} />}
             <Route path="*" element={<NotFoundPage />} />
