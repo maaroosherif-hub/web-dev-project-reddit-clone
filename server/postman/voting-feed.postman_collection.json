@@ -1,0 +1,122 @@
+{
+  "info": {
+    "name": "Reddit Clone - Voting & Feed",
+    "description": "Voting & Feed API (Joe). Set the variables first: baseUrl, postId (a post that exists), devUserId (any 24-hex id, used by devAuth until login exists).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "postId", "value": "" },
+    { "key": "devUserId", "value": "64c000000000000000000001" }
+  ],
+  "item": [
+    {
+      "name": "Upvote (200)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"value\": 1 }", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/posts/{{postId}}/vote", "host": ["{{baseUrl}}"], "path": ["api", "posts", "{{postId}}", "vote"] }
+      },
+      "response": [
+        { "name": "200 OK", "status": "OK", "code": 200, "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\n  \"id\": \"6b28fcf40d67937c63227e54\",\n  \"score\": 1,\n  \"userVote\": 1\n}" }
+      ]
+    },
+    {
+      "name": "Downvote (200)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"value\": -1 }", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/posts/{{postId}}/vote", "host": ["{{baseUrl}}"], "path": ["api", "posts", "{{postId}}", "vote"] }
+      },
+      "response": []
+    },
+    {
+      "name": "Remove my vote (200)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"value\": 0 }", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/posts/{{postId}}/vote", "host": ["{{baseUrl}}"], "path": ["api", "posts", "{{postId}}", "vote"] }
+      },
+      "response": [
+        { "name": "200 OK", "status": "OK", "code": 200, "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\n  \"id\": \"6b28fcf40d67937c63227e54\",\n  \"score\": 0,\n  \"userVote\": null\n}" }
+      ]
+    },
+    {
+      "name": "Bad value (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"value\": 5 }", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/posts/{{postId}}/vote", "host": ["{{baseUrl}}"], "path": ["api", "posts", "{{postId}}", "vote"] }
+      },
+      "response": [
+        { "name": "400 Bad Request", "status": "Bad Request", "code": 400, "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\n  \"message\": \"value must be 1,-1 or 0\"\n}" }
+      ]
+    },
+    {
+      "name": "Invalid post id (400)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"value\": 1 }", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/posts/abc/vote", "host": ["{{baseUrl}}"], "path": ["api", "posts", "abc", "vote"] }
+      },
+      "response": [
+        { "name": "400 Bad Request", "status": "Bad Request", "code": 400, "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\n  \"message\": \"Invalid id\"\n}" }
+      ]
+    },
+    {
+      "name": "Post not found (404)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }, { "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"value\": 1 }", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/posts/64b7f0c2a1d3e4f5a6b7c8d9/vote", "host": ["{{baseUrl}}"], "path": ["api", "posts", "64b7f0c2a1d3e4f5a6b7c8d9", "vote"] }
+      },
+      "response": [
+        { "name": "404 Not Found", "status": "Not Found", "code": 404, "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\n  \"message\": \"Post not found\"\n}" }
+      ]
+    },
+    {
+      "name": "Feed - New (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }],
+        "url": { "raw": "{{baseUrl}}/api/feed?sort=new&page=1", "host": ["{{baseUrl}}"], "path": ["api", "feed"], "query": [{ "key": "sort", "value": "new" }, { "key": "page", "value": "1" }] }
+      },
+      "response": [
+        { "name": "200 OK", "status": "OK", "code": 200, "header": [{ "key": "Content-Type", "value": "application/json" }], "body": "{\n  \"posts\": [\n    {\n      \"id\": \"6b28fcf40d67937c63227e54\",\n      \"type\": \"text\",\n      \"title\": \"Postman test post\",\n      \"body\": \"Created from Postman\",\n      \"community\": { \"id\": \"6b28fc781b9abb8ad3b9ada6\", \"name\": \"postman_test\", \"iconUrl\": \"\" },\n      \"author\": { \"id\": \"64c000000000000000000001\", \"username\": null },\n      \"score\": 1,\n      \"commentCount\": 0,\n      \"userVote\": 1\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}" }
+      ]
+    },
+    {
+      "name": "Feed - Top this week (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }],
+        "url": { "raw": "{{baseUrl}}/api/feed?sort=top&range=week&page=1", "host": ["{{baseUrl}}"], "path": ["api", "feed"], "query": [{ "key": "sort", "value": "top" }, { "key": "range", "value": "week" }, { "key": "page", "value": "1" }] }
+      },
+      "response": []
+    },
+    {
+      "name": "Feed - Top today (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }],
+        "url": { "raw": "{{baseUrl}}/api/feed?sort=top&range=day&page=1", "host": ["{{baseUrl}}"], "path": ["api", "feed"], "query": [{ "key": "sort", "value": "top" }, { "key": "range", "value": "day" }, { "key": "page", "value": "1" }] }
+      },
+      "response": []
+    },
+    {
+      "name": "Feed - page 2 (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }],
+        "url": { "raw": "{{baseUrl}}/api/feed?sort=new&page=2", "host": ["{{baseUrl}}"], "path": ["api", "feed"], "query": [{ "key": "sort", "value": "new" }, { "key": "page", "value": "2" }] }
+      },
+      "response": []
+    }
+  ]
+}
