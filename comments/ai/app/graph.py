@@ -14,7 +14,7 @@
 #             END
 #
 # rules_check : fast keyword check, no AI (rules_check.py)
-# agent       : Claude reads the comment and either calls a tool or answers
+# agent       : the AI (Claude or OpenAI, see main.py) reads the comment and either calls a tool or answers
 # tools       : runs the tools Claude asked for, then goes back to agent
 # decide      : turns everything into the final { flagged, rule, reason, source }
 #
@@ -76,9 +76,9 @@ def build_graph(llm: Any | None):
         steps = state["steps"] + 1
         try:
             response = llm.create(system=SYSTEM, messages=state["messages"], tools=TOOLS)
-        except Exception as err:  # anthropic.APIError, missing credentials, ...
+        except Exception as err:  # API error, missing credentials, timeout (Claude or OpenAI)
             # No key, network down, timeout...: never block the comment, just don't flag.
-            log.warning("Claude call failed (%s): %s", type(err).__name__, err)
+            log.warning("AI call failed (%s): %s", type(err).__name__, err)
             return {"steps": steps, "pending": []}
 
         # Claude (and the fallback model) declined to look at this comment.
