@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "Reddit Clone - Posts",
+    "description": "Posts API (Omar). Run in order: 'Create text post' saves the new post's id for the next requests. Set the collection variables first: baseUrl, community (a community that exists), devUserId (any 24-hex id, used by devAuth until login exists).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "community", "value": "call" },
+    { "key": "devUserId", "value": "64b000000000000000000001" },
+    { "key": "otherUserId", "value": "64b000000000000000000002" },
+    { "key": "postId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Create text post (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "const post = pm.response.json();",
+              "pm.test('returns id, not _id', () => { pm.expect(post.id).to.be.a('string'); pm.expect(post).to.not.have.property('_id'); });",
+              "pm.test('type is text', () => pm.expect(post.type).to.eql('text'));",
+              "pm.test('community is filled in', () => pm.expect(post.community.name).to.eql(pm.collectionVariables.get('community')));",
+              "pm.test('author can edit own post', () => pm.expect(post.canEdit).to.eql(true));",
+              "pm.test('starts with 0 score and 0 comments', () => { pm.expect(post.score).to.eql(0); pm.expect(post.commentCount).to.eql(0); });",
+              "pm.collectionVariables.set('postId', post.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-id", "value": "{{devUserId}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Postman test post\",\n  \"body\": \"Created from Postman\"\n}" },
+        "url": "{{baseUrl}}/api/posts"
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": { "method": "POST", "url": "{{baseUrl}}/api/posts" },
+          "status": "Created",
+          "code": 201,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"id\": \"6b1100000000000000000001\",\n  \"type\": \"text\",\n  \"title\": \"Postman test post\",\n  \"body\": \"Created from Postman\",\n  \"imageUrl\": \"\",\n  \"url\": \"\",\n  \"linkPreview\": null,\n  \"community\": { \"id\": \"6b103ccc91a100baf1f094a6\", \"name\": \"call\", \"iconUrl\": \"\" },\n  \"author\": { \"id\": \"64b000000000000000000001\", \"username\": null },\n  \"score\": 0,\n  \"commentCount\": 0,\n  \"isEdited\": false,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"canEdit\": true,\n  \"canModerate\": true,\n  \"createdAt\": \"2026-12-07T18:00:00.000Z\",\n  \"updatedAt\": \"2026-12-07T18:00:00.000Z\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Get the post (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('same post', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('postId')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }],
+        "url": "{{baseUrl}}/api/posts/{{postId}}"
+      }
+    },
+    {
+      "name": "Get the post as another user: canEdit false",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('someone else cannot edit it', () => pm.expect(pm.response.json().canEdit).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-user-id", "value": "{{otherUserId}}" }],
+        "url": "{{baseUrl}}/api/posts/{{postId}}"
+      }
+    },
+    {
+      "name": "Create without a title (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('says title is required', () => pm.expect(pm.response.json().message).to.eql('Title is required'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-id", "value": "{{devUserId}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"   \"\n}" },
+        "url": "{{baseUrl}}/api/posts"
+      }
+    },
+    {
+      "name": "Create in a missing community (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));",
+              "pm.test('says community not found', () => pm.expect(pm.response.json().message).to.eql('Community not found'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-id", "value": "{{devUserId}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"community\": \"does_not_exist_zz\",\n  \"title\": \"Hello\"\n}" },
+        "url": "{{baseUrl}}/api/posts"
+      }
+    },
+    {
+      "name": "Create an image post: not yet supported (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": { "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"] }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-user-id", "value": "{{devUserId}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Picture\",\n  \"type\": \"image\"\n}" },
+        "url": "{{baseUrl}}/api/posts"
+      }
+    },
+    {
+      "name": "Get a post that doesn't exist (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": { "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"] }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }],
+        "url": "{{baseUrl}}/api/posts/64b000000000000000000099"
+      }
+    },
+    {
+      "name": "Get with an invalid id (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": { "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"] }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-user-id", "value": "{{devUserId}}" }],
+        "url": "{{baseUrl}}/api/posts/not-an-id"
+      }
+    }
+  ]
+}

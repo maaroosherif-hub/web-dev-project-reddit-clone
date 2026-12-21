@@ -2,8 +2,13 @@ import mongoose from 'mongoose';
 import Community from '../models/Community.js';
 import Membership from '../models/Membership.js';
 import Ban from '../models/Ban.js';
+import Post from '../models/Post.js';
+import SavedPost from '../models/SavedPost.js';
 import { httpError } from '../utils/httpError.js';
 import { isModerator, isBanned } from '../utils/moderation.js';
+import { toPostListItem } from '../utils/postListItem.js';
+
+const POSTS_PER_PAGE = 10;
 
 async function findByName(name) {
   const community = await Community.findOne({ name: name.toLowerCase() });
@@ -16,14 +21,16 @@ function requireModerator(userId, community) {
   if (!isModerator(userId, community)) throw httpError(403, 'Only moderators can do that');
 }
 
-// POST /api/communities   body: { name, description }
+// POST /api/communities   body: { name, description, iconUrl, bannerUrl }
 export async function createCommunity(req, res, next) {
   try {
-    const { name, description } = req.body;
+    const { name, description, iconUrl, bannerUrl } = req.body;
 
     const community = await Community.create({
       name,
       description,
+      iconUrl,
+      bannerUrl,
       creator: req.user.id,
       memberCount: 1,
     });
@@ -126,18 +133,65 @@ export async function leaveCommunity(req, res, next) {
   }
 }
 
+// GET /api/communities/:name/posts?page=1   newest first
+export async function getCommunityPosts(req, res, next) {
+  try {
+    const community = await findByName(req.params.name);
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+
+    // Ask for one extra post: if it comes back, there is another page.
+    const found = await Post.find({ community: community.id, isDeleted: false, isRemoved: false })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * POSTS_PER_PAGE)
+      .limit(POSTS_PER_PAGE + 1);
+
+    const pagePosts = found.slice(0, POSTS_PER_PAGE);
+
+    // Which of these posts did I save? One query for the whole page.
+    const saved = await SavedPost.find({ user: req.user.id, post: { $in: pagePosts.map((p) => p.id) } });
+    const savedIds = new Set(saved.map((s) => s.post.toString()));
+
+    const posts = pagePosts.map((post) => ({ ...toPostListItem(post, community), isSaved: savedIds.has(post.id) }));
+
+    res.json({ posts, page, hasMore: found.length > POSTS_PER_PAGE });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // ---------------- Moderator tools ----------------
 
-// PATCH /api/communities/:name   body: { description, rules }   moderator only
+// POST /api/communities/:name/posts/:postId/remove   moderator only
+export async function removeCommunityPost(req, res, next) {
+  try {
+    const community = await findByName(req.params.name);
+    requireModerator(req.user.id, community);
+
+    // Searching by community too, so a moderator can't remove another community's post.
+    const post = await Post.findOneAndUpdate(
+      { _id: req.params.postId, community: community.id },
+      { isRemoved: true }
+    );
+    if (!post) throw httpError(404, 'Post not found');
+
+    res.json({ id: post.id, isRemoved: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// PATCH /api/communities/:name   body: { description, rules, iconUrl, bannerUrl }   moderator only
 export async function updateCommunity(req, res, next) {
   try {
     const community = await findByName(req.params.name);
     requireModerator(req.user.id, community);
 
-    // Only these two fields can be changed. The name never changes.
-    const { description, rules } = req.body;
+    // Only these fields can be changed. The name never changes.
+    const { description, rules, iconUrl, bannerUrl } = req.body;
     if (description !== undefined) community.description = description;
     if (rules !== undefined) community.rules = rules;
+    if (iconUrl !== undefined) community.iconUrl = iconUrl;
+    if (bannerUrl !== undefined) community.bannerUrl = bannerUrl;
 
     await community.save(); // save() runs the schema rules (maxlength, 15 rules...)
 

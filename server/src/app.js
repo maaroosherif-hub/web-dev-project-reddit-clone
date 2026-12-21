@@ -2,8 +2,10 @@ import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
 import communityRoutes from './routes/communityRoutes.js';
+import postRoutes from './routes/postRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import savedPostRoutes from './routes/savedPostRoutes.js';
 
 const app = express();
 
@@ -20,6 +22,8 @@ app.get('/api/health', (req, res) => {
 app.use('/api', commentRoutes);
 app.use('/api/communities', communityRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/posts', postRoutes);
+app.use('/api/saved', savedPostRoutes);
 
 // A simple page for trying the API in the browser while developing.
 if (process.env.NODE_ENV !== 'production') {

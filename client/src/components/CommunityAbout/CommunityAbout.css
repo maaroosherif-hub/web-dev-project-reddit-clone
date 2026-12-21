@@ -1,0 +1,31 @@
+.community-about {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+  overflow-wrap: anywhere;
+}
+
+.community-about-heading {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.community-about-text {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+  white-space: pre-wrap; /* keep the line breaks the moderator typed */
+}
+
+.community-about-date {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.community-about-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 20px;
+}
