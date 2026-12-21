@@ -1,0 +1,149 @@
+.notification-bell {
+  position: relative;
+}
+
+.notification-bell-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.notification-bell-button:hover {
+  background: var(--color-bg-hover);
+}
+
+/* The orange number, like the chat badge. */
+.notification-bell-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notification-bell-panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 20;
+  width: 360px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: var(--space-2) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+/* Phones: the panel takes the whole width under the navbar. */
+@media (max-width: 767px) {
+  .notification-bell-panel {
+    position: fixed;
+    top: var(--navbar-height);
+    left: var(--space-2);
+    right: var(--space-2);
+    width: auto;
+  }
+}
+
+.notification-bell-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.notification-bell-link {
+  border: none;
+  background: none;
+  color: var(--color-link);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.notification-bell-more {
+  display: block;
+  margin: var(--space-2) auto 0;
+}
+
+.notification-bell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notification-bell-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-bell-item:hover {
+  background: var(--color-bg-hover);
+}
+
+.notification-bell-unread {
+  background: var(--color-bg-secondary);
+}
+
+.notification-bell-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.notification-bell-time,
+.notification-bell-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.notification-bell-note {
+  padding: var(--space-3);
+  margin: 0;
+}
+
+.notification-bell-error {
+  color: var(--color-danger);
+}
+
+/* The blue dot: not read yet. */
+.notification-bell-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--color-link);
+}

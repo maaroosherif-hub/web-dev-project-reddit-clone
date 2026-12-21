@@ -26,6 +26,8 @@ erDiagram
     COMMENT ||--o{ COMMENT_VOTE : receives
     USER ||--o{ VOTE : casts
     POST ||--o{ VOTE : receives
+    USER ||--o{ NOTIFICATION : gets
+    POST |o--o{ NOTIFICATION : about
 
     USER {
         ObjectId _id PK
@@ -164,6 +166,20 @@ erDiagram
         date createdAt
         date updatedAt
     }
+
+    NOTIFICATION {
+        ObjectId _id PK
+        ObjectId user FK "who gets it"
+        string type "comment_on_post, reply_to_comment, post_upvoted, post_removed, banned"
+        ObjectId actor FK "User who did it"
+        ObjectId post FK "Post, if any"
+        ObjectId comment FK "Comment, if any"
+        ObjectId community FK "Community, if any"
+        number count "upvotes grouped, default 1"
+        date readAt "empty = unread"
+        date createdAt
+        date updatedAt "moves when a grouped upvote is added"
+    }
 ```
 
 ## Users (Marwan)
@@ -233,6 +249,18 @@ erDiagram
 | Conversation | `participants` + `updatedAt` | my inbox, most recent first |
 | Message | `conversation` + `_id` | a chat's messages, newest first, and "older than this id" |
 | Message | `conversation` + `sender` + `readAt` | unread counts and "mark as read" |
+
+## Notifications (Taher, planned as Youssef's bonus)
+
+- One **Notification** = one thing to tell a user. Only the `type` and the ids are saved; the website writes the sentence ("u/sam replied to your comment"), so changing the wording doesn't need a database change.
+- Made by `server/src/utils/notify.js` after a new comment or reply, a new upvote, a moderator removing a post, and a ban. You never get a notification for your own action.
+- **Upvotes are grouped:** one unread notification per post, and each new upvote adds 1 to `count` and moves `updatedAt`. 50 upvotes = one notification "got 50 upvotes", not 50. Once it's read, the next upvote starts a new one.
+- Sent live with socket.io (`notification:new`) to the room `user:<id>`, the same room the chat uses.
+- Unread = `readAt` is empty. Counted when asked, like chat.
+
+| Collection | Index | Why |
+| --- | --- | --- |
+| Notification | `user` + `updatedAt` | my notifications, newest first |
 
 ## Posts and drafts (Omar)
 

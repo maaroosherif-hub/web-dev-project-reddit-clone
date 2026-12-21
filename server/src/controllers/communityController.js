@@ -8,6 +8,7 @@ import SavedPost from '../models/SavedPost.js';
 import { httpError } from '../utils/httpError.js';
 import { isModerator, isBanned } from '../utils/moderation.js';
 import { toPostListItem } from '../utils/postListItem.js';
+import { notify } from '../utils/notify.js';
 import { attachUserVotes } from '../utils/attachUserVotes.js';
 
 const POSTS_PER_PAGE = 10;
@@ -194,6 +195,10 @@ export async function removeCommunityPost(req, res, next) {
     if (!post) throw httpError(404, 'Post not found');
 
     res.json({ id: post.id, isRemoved: true });
+    if (!post.isRemoved) {
+      // post is the version from before the update, so this only runs the first time.
+      notify({ user: post.author, type: 'post_removed', actor: req.user.id, post: post._id, community: community.id });
+    }
   } catch (err) {
     next(err);
   }
@@ -297,6 +302,7 @@ export async function banUser(req, res, next) {
       bannedAt: new Date(),
       memberCount: community.memberCount,
     });
+    notify({ user: user.id, type: 'banned', actor: req.user.id, community: community.id });
   } catch (err) {
     next(err);
   }

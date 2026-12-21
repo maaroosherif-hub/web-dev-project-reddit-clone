@@ -1,0 +1,1317 @@
+{
+  "info": {
+    "name": "Reddit Clone - Notifications",
+    "description": "Notifications (bonus). Run in order: Setup makes two users, a community and a post; then the other user comments, replies and votes, and the owner's notifications are checked. Set baseUrl first (port 5001 if your Mac uses 5000 for AirPlay).\n\nLive notifications come over socket.io (event notification:new), which Postman's HTTP requests can't show: open the website with two users to see them.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup",
+      "description": "Two users: the owner (gets the notifications) and the other user (comments and votes). The owner makes a community and a fresh post, then marks old notifications read so every run starts from 0 unread.",
+      "item": [
+        {
+          "name": "Sign up {{owner}} (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{owner}}\",\n  \"email\": \"{{owner}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/signup",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{owner}}\",\n  \"email\": \"{{owner}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That username is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign up {{other}} (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{other}}\",\n  \"email\": \"{{other}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/signup",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{other}}\",\n  \"email\": \"{{other}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That username is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in {{owner}} (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"{{owner}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"{{owner}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"<the login token>\",\n  \"user\": {\n    \"username\": \"postman_notif_owner\",\n    \"email\": \"postman_notif_owner@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T19:37:37.049Z\",\n    \"updatedAt\": \"2026-12-21T19:37:37.049Z\",\n    \"id\": \"6b298001b6ee4f15ce689652\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('ownerToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in {{other}} (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"{{other}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"{{other}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"<the login token>\",\n  \"user\": {\n    \"username\": \"postman_notif_other\",\n    \"email\": \"postman_notif_other@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T19:37:37.426Z\",\n    \"updatedAt\": \"2026-12-21T19:37:37.426Z\",\n    \"id\": \"6b298001b6ee4f15ce689653\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('otherToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner creates the community (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{community}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{ownerToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/communities",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{community}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That community name is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner creates a post (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Notifications test post\",\n  \"body\": \"Comment on me.\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{ownerToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/posts",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Notifications test post\",\n  \"body\": \"Comment on me.\"\n}"
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"6b298009b6ee4f15ce68966e\",\n  \"type\": \"text\",\n  \"title\": \"Notifications test post\",\n  \"body\": \"Comment on me.\",\n  \"imageUrl\": \"\",\n  \"url\": \"\",\n  \"linkPreview\": null,\n  \"community\": {\n    \"id\": \"6b298002b6ee4f15ce689654\",\n    \"name\": \"postman_notifs\",\n    \"iconUrl\": \"\"\n  },\n  \"author\": {\n    \"id\": \"6b298001b6ee4f15ce689652\",\n    \"username\": \"postman_notif_owner\"\n  },\n  \"score\": 0,\n  \"commentCount\": 0,\n  \"isEdited\": false,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"canEdit\": true,\n  \"canDelete\": true,\n  \"canModerate\": true,\n  \"createdAt\": \"2026-12-21T19:37:45.500Z\",\n  \"updatedAt\": \"2026-12-21T19:37:45.500Z\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('postId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner marks old notifications read (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/read-all"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{ownerToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications/read-all"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"readCount\": 0\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Owner comments on own post: no notification",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"My own comment\"\n}"
+        },
+        "description": "You never get notified about your own actions."
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"My own comment\"\n}"
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b298009b6ee4f15ce68966f\",\n  \"postId\": \"6b298009b6ee4f15ce68966e\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b298001b6ee4f15ce689652\",\n    \"username\": \"postman_notif_owner\"\n  },\n  \"body\": \"My own comment\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"isFlagged\": false,\n  \"flagReason\": \"\",\n  \"createdAt\": \"2026-12-21T19:37:45.514Z\",\n  \"updatedAt\": \"2026-12-21T19:37:45.514Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('ownerCommentId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unread count is 0 (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/unread-count"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/unread-count"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"count\": 0\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('0 unread', () => pm.expect(pm.response.json().count).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other user comments on the post",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"Nice post\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Nice post\"\n}"
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b298009b6ee4f15ce689671\",\n  \"postId\": \"6b298009b6ee4f15ce68966e\",\n  \"parentId\": null,\n  \"depth\": 0,\n  \"author\": {\n    \"id\": \"6b298001b6ee4f15ce689653\",\n    \"username\": \"postman_notif_other\"\n  },\n  \"body\": \"Nice post\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"isFlagged\": false,\n  \"flagReason\": \"\",\n  \"createdAt\": \"2026-12-21T19:37:45.529Z\",\n  \"updatedAt\": \"2026-12-21T19:37:45.529Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other user replies to the owner's comment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"I agree\",\n  \"parentId\": \"{{ownerCommentId}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"I agree\",\n  \"parentId\": \"{{ownerCommentId}}\"\n}"
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b298009b6ee4f15ce689674\",\n  \"postId\": \"6b298009b6ee4f15ce68966e\",\n  \"parentId\": \"6b298009b6ee4f15ce68966f\",\n  \"depth\": 1,\n  \"author\": {\n    \"id\": \"6b298001b6ee4f15ce689653\",\n    \"username\": \"postman_notif_other\"\n  },\n  \"body\": \"I agree\",\n  \"upvotes\": 1,\n  \"downvotes\": 0,\n  \"myVote\": 1,\n  \"moreReplies\": 0,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"isEdited\": false,\n  \"isFlagged\": false,\n  \"flagReason\": \"\",\n  \"createdAt\": \"2026-12-21T19:37:45.545Z\",\n  \"updatedAt\": \"2026-12-21T19:37:45.545Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other user upvotes the post",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/posts/{{postId}}/vote",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"value\": 1\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/vote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b298009b6ee4f15ce68966e\",\n  \"score\": 1,\n  \"userVote\": 1\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other user switches to a downvote: nothing new",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/posts/{{postId}}/vote",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"value\": -1\n}"
+        },
+        "description": "Only a new upvote notifies. Downvotes never do."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/vote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": -1\n}"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b298009b6ee4f15ce68966e\",\n  \"score\": -1,\n  \"userVote\": -1\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unread count is 3 (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/unread-count"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/unread-count"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"count\": 3\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('3 unread', () => pm.expect(pm.response.json().count).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owner's notifications (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"notifications\": [\n    {\n      \"id\": \"6b298009cd6d570b56822277\",\n      \"type\": \"post_upvoted\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298009b6ee4f15ce68966e\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": null,\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": null,\n      \"createdAt\": \"2026-12-21T19:37:45.559Z\",\n      \"updatedAt\": \"2026-12-21T19:37:45.559Z\"\n    },\n    {\n      \"id\": \"6b298009b6ee4f15ce689676\",\n      \"type\": \"reply_to_comment\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298009b6ee4f15ce68966e\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": \"6b298009b6ee4f15ce689674\",\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": null,\n      \"createdAt\": \"2026-12-21T19:37:45.551Z\",\n      \"updatedAt\": \"2026-12-21T19:37:45.551Z\"\n    },\n    {\n      \"id\": \"6b298009b6ee4f15ce689673\",\n      \"type\": \"comment_on_post\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298009b6ee4f15ce68966e\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": \"6b298009b6ee4f15ce689671\",\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": null,\n      \"createdAt\": \"2026-12-21T19:37:45.536Z\",\n      \"updatedAt\": \"2026-12-21T19:37:45.536Z\"\n    },\n    {\n      \"id\": \"6b298004cd6d570b56822275\",\n      \"type\": \"post_upvoted\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298003b6ee4f15ce689662\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": null,\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": \"2026-12-21T19:37:40.071Z\",\n      \"createdAt\": \"2026-12-21T19:37:40.044Z\",\n      \"updatedAt\": \"2026-12-21T19:37:40.044Z\"\n    },\n    {\n      \"id\": \"6b298004b6ee4f15ce68966a\",\n      \"type\": \"reply_to_comment\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298003b6ee4f15ce689662\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": \"6b298004b6ee4f15ce689668\",\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": \"2026-12-21T19:37:40.080Z\",\n      \"createdAt\": \"2026-12-21T19:37:40.036Z\",\n      \"updatedAt\": \"2026-12-21T19:37:40.036Z\"\n    },\n    {\n      \"id\": \"6b298004b6ee4f15ce689667\",\n      \"type\": \"comment_on_post\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298003b6ee4f15ce689662\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": \"6b298004b6ee4f15ce689665\",\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": \"2026-12-21T19:37:40.080Z\",\n      \"createdAt\": \"2026-12-21T19:37:40.021Z\",\n      \"updatedAt\": \"2026-12-21T19:37:40.021Z\"\n    },\n    {\n      \"id\": \"6b298002cd6d570b56822273\",\n      \"type\": \"post_upvoted\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298002b6ee4f15ce689656\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": null,\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": \"2026-12-21T19:37:38.276Z\",\n      \"createdAt\": \"2026-12-21T19:37:38.251Z\",\n      \"updatedAt\": \"2026-12-21T19:37:38.251Z\"\n    },\n    {\n      \"id\": \"6b298002b6ee4f15ce68965e\",\n      \"type\": \"reply_to_comment\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298002b6ee4f15ce689656\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": \"6b298002b6ee4f15ce68965c\",\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": \"2026-12-21T19:37:38.285Z\",\n      \"createdAt\": \"2026-12-21T19:37:38.243Z\",\n      \"updatedAt\": \"2026-12-21T19:37:38.243Z\"\n    },\n    {\n      \"id\": \"6b298002b6ee4f15ce68965b\",\n      \"type\": \"comment_on_post\",\n      \"actor\": {\n        \"id\": \"6b298001b6ee4f15ce689653\",\n        \"username\": \"postman_notif_other\",\n        \"avatarUrl\": \"\"\n      },\n      \"post\": {\n        \"id\": \"6b298002b6ee4f15ce689656\",\n        \"title\": \"Notifications test post\"\n      },\n      \"commentId\": \"6b298002b6ee4f15ce689659\",\n      \"community\": {\n        \"name\": \"postman_notifs\"\n      },\n      \"count\": 1,\n      \"readAt\": \"2026-12-21T19:37:38.285Z\",\n      \"createdAt\": \"2026-12-21T19:37:38.228Z\",\n      \"updatedAt\": \"2026-12-21T19:37:38.228Z\"\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "const mine = data.notifications.filter((n) => n.post && n.post.id === pm.collectionVariables.get('postId'));",
+              "pm.test('newest first: upvote, reply, comment', () => pm.expect(mine.map((n) => n.type)).to.eql(['post_upvoted', 'reply_to_comment', 'comment_on_post']));",
+              "pm.test('actor is the other user', () => mine.forEach((n) => pm.expect(n.actor.username).to.eql(pm.collectionVariables.get('other'))));",
+              "pm.test('has the post title and community', () => { pm.expect(mine[0].post.title).to.eql('Notifications test post'); pm.expect(mine[0].community.name).to.eql(pm.collectionVariables.get('community')); });",
+              "pm.test('unread', () => mine.forEach((n) => pm.expect(n.readAt).to.eql(null)));",
+              "pm.test('paging info', () => { pm.expect(data.page).to.eql(1); pm.expect(data.hasMore).to.be.a('boolean'); });",
+              "pm.test('id, not _id', () => pm.expect(mine[0]).to.not.have.property('_id'));",
+              "pm.collectionVariables.set('notificationId', mine[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other user can't read the owner's notification (404)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read",
+        "description": "Searching by id AND user, so nobody can touch someone else's notifications."
+      },
+      "response": [
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Notification not found\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owner marks one read (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b298009cd6d570b56822277\",\n  \"type\": \"post_upvoted\",\n  \"actor\": {\n    \"id\": \"6b298001b6ee4f15ce689653\",\n    \"username\": \"postman_notif_other\",\n    \"avatarUrl\": \"\"\n  },\n  \"post\": {\n    \"id\": \"6b298009b6ee4f15ce68966e\",\n    \"title\": \"Notifications test post\"\n  },\n  \"commentId\": null,\n  \"community\": {\n    \"name\": \"postman_notifs\"\n  },\n  \"count\": 1,\n  \"readAt\": \"2026-12-21T19:37:45.591Z\",\n  \"createdAt\": \"2026-12-21T19:37:45.559Z\",\n  \"updatedAt\": \"2026-12-21T19:37:45.559Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('readAt is set', () => pm.expect(pm.response.json().readAt).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unread count is 2 (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/unread-count"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/unread-count"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"count\": 2\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('2 unread', () => pm.expect(pm.response.json().count).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owner marks all read (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/read-all"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/read-all"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"readCount\": 2\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('2 marked', () => pm.expect(pm.response.json().readCount).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unread count is 0 again (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/unread-count"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/unread-count"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"count\": 0\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('0 unread', () => pm.expect(pm.response.json().count).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Not logged in (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/notifications"
+      },
+      "response": [
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/notifications"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"You need to log in\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad id (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/not-an-id/read"
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/not-an-id/read"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Invalid id\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown id (404)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/notifications/000000000000000000000000/read"
+      },
+      "response": [
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/000000000000000000000000/read"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Notification not found\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "owner",
+      "value": "postman_notif_owner"
+    },
+    {
+      "key": "other",
+      "value": "postman_notif_other"
+    },
+    {
+      "key": "password",
+      "value": "postman-test-123"
+    },
+    {
+      "key": "community",
+      "value": "postman_notifs"
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    },
+    {
+      "key": "otherToken",
+      "value": ""
+    },
+    {
+      "key": "postId",
+      "value": ""
+    },
+    {
+      "key": "ownerCommentId",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "value": ""
+    }
+  ]
+}
