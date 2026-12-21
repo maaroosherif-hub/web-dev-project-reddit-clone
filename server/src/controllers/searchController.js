@@ -123,7 +123,8 @@ export const searchPosts = async (req, res, next) => {
             .select('_id type title body imageUrl url linkPreview community author score commentCount isEdited createdAt')
             .sort({ relevance: { $meta: 'textScore' } })
             .limit(20)
-            .populate('community', 'name iconUrl');
+            .populate('community', 'name iconUrl')
+            .populate('author', 'username');
         res.json({
             posts: posts
                 .filter(post => post.community !== null)
@@ -143,8 +144,8 @@ export const searchPosts = async (req, res, next) => {
                     },
 
                     author: {
-                        id: post.author.toString(),
-                        username: null
+                        id: post.author?._id.toString() ?? null,
+                        username: post.author?.username ?? null
                     },
 
                     score: post.score,
