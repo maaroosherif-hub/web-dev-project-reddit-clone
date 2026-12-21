@@ -182,18 +182,16 @@ export function approveComment(commentId) {
   return request(`/api/comments/${commentId}/approve`, { method: 'POST' });
 }
 
+// ---- Voting & Feed (Youssef's endpoints) ----
 
-//Youssef's endpoint Voting and Feed 
 // value: 1 = upvote, -1 = downvote, 0 = take the vote back.
 // Answer: { id, score, userVote }
-
 export function votePost(postId, value) {
-  return request(`/api/posts/${postId}/vote`, { method: 'POST', body: JSON.stringify({ value }) })
+  return request(`/api/posts/${postId}/vote`, { method: 'POST', body: JSON.stringify({ value }) });
 }
 
-// one page of posts sort: 'new' or 'top. page starts at 1
-// we get back a list of posts with its score and userVote.
-
-export function getFeed(sort = 'new', page = 1) {
-  return request(`/api/feed?sort=${sort}&page=${page}`)
+// One page of the home feed. sort: 'new' | 'top'. range (for top): 'day' | 'week' | 'all'.
+// page starts at 1. Answer: { posts, page, hasMore }. Each post has score and userVote.
+export function getFeed(sort = 'new', page = 1, range = 'all') {
+  return request(`/api/feed?sort=${sort}&page=${page}&range=${range}`);
 }
