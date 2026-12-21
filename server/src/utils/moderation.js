@@ -20,6 +20,8 @@ export async function canModerate(userId, communityOrId) {
 }
 
 // True if the user is banned from the community. Posts/comments should check this before creating.
+// A guest (no userId) is never banned. Without this check, { user: undefined } would match any ban.
 export async function isBanned(userId, communityId) {
+  if (!userId) return false;
   return Boolean(await Ban.exists({ user: userId, community: communityId }));
 }

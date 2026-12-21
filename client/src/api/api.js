@@ -134,10 +134,11 @@ export function getBans(name) {
   return request(`/api/communities/${encodeURIComponent(name)}/bans`);
 }
 
-export function banUser(name, userId, reason) {
+// who = { username } (typed in mod tools) or { userId } (from the members list).
+export function banUser(name, who, reason) {
   return request(`/api/communities/${encodeURIComponent(name)}/bans`, {
     method: 'POST',
-    body: JSON.stringify({ userId, reason }),
+    body: JSON.stringify({ ...who, reason }),
   });
 }
 

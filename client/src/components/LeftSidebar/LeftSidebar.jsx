@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { getMyCommunities } from '../../api/api.js';
+import { useAuth } from '../../context/authContext.js';
 import { CreateCommunityModal } from '../CreateCommunityModal/CreateCommunityModal.jsx';
 import { Avatar } from '../ui/Avatar/Avatar.jsx';
 import './LeftSidebar.css';
@@ -15,10 +16,13 @@ export function LeftSidebar({ isOpen, onClose, communitiesVersion, onCommunityCr
   const [error, setError] = useState('');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const navigate = useNavigate();
+  const { user, openAuthModal } = useAuth(); // user is null for a guest
 
   // Load the joined communities when the sidebar first appears, and again
   // every time communitiesVersion changes (create, join, leave).
+  // A guest joined nothing, so there is nothing to ask the server.
   useEffect(() => {
+    if (!user) return;
     async function load() {
       try {
         setCommunities(await getMyCommunities());
@@ -28,7 +32,7 @@ export function LeftSidebar({ isOpen, onClose, communitiesVersion, onCommunityCr
       }
     }
     load();
-  }, [communitiesVersion]);
+  }, [communitiesVersion, user]);
 
   function handleCreated(community) {
     setIsCreateOpen(false);
@@ -80,12 +84,15 @@ export function LeftSidebar({ isOpen, onClose, communitiesVersion, onCommunityCr
             className="left-sidebar-link left-sidebar-button"
             onClick={() => {
               onClose(); // on phones the drawer would cover the form
-              setIsCreateOpen(true);
+              if (user) setIsCreateOpen(true);
+              else openAuthModal('login');
             }}
           >
             + Create Community
           </button>
-          {error ? (
+          {!user ? (
+            <p className="left-sidebar-empty">Log in to see the communities you joined.</p>
+          ) : error ? (
             <p className="left-sidebar-empty">Couldn't load communities: {error}</p>
           ) : communities.length === 0 ? (
             <p className="left-sidebar-empty">Communities you join show up here.</p>

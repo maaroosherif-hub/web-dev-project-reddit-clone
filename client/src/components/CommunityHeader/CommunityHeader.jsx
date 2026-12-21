@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { joinCommunity, leaveCommunity } from '../../api/api.js';
+import { useRequireLogin } from '../../context/authContext.js';
 import { Avatar } from '../ui/Avatar/Avatar.jsx';
 import { Button } from '../ui/Button/Button.jsx';
 import './CommunityHeader.css';
@@ -11,6 +12,7 @@ export function CommunityHeader({ community, onChange }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const requireLogin = useRequireLogin(); // logged out → opens the Log In popup instead
   const { name, iconUrl, bannerUrl, memberCount, isMember, isModerator, isBanned } = community;
 
   async function handleJoinClick() {
@@ -48,7 +50,7 @@ export function CommunityHeader({ community, onChange }) {
         ) : (
           <Button
             variant={isMember ? 'secondary' : 'primary'}
-            onClick={handleJoinClick}
+            onClick={() => requireLogin(handleJoinClick)}
             loading={isSaving}
             disabled={isBanned}
           >
