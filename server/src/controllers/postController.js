@@ -10,7 +10,7 @@ import { cleanLinkUrl } from '../utils/linkUrl.js';
 // userId = who is asking, so we can tell them what THEY may do with it.
 // userId is null for a guest (not logged in).
 // post.author must be populated with the username (see createPost and getPost).
-async function toPostResponse(post, userId) {
+export async function toPostResponse(post, userId) {
   // populate() turns post.author from an id into { id, username }.
   // If that account no longer exists, populate() gives null.
   const author = post.author ? { id: post.author.id, username: post.author.username } : null;
@@ -63,75 +63,84 @@ async function toPostResponse(post, userId) {
 //               (uploadPostImage in the route has already put the file in req.file)
 export async function createPost(req, res, next) {
   try {
-    const { community: communityName, title, body, url, type = 'text' } = req.body ?? {};
-
-    if (!['text', 'image', 'link'].includes(type)) {
-      throw httpError(400, 'Type must be text, image or link');
-    }
-    if (type !== 'image' && req.file) throw httpError(400, 'Only image posts can have an image');
-
-    // Link posts: the link IS the post (like Reddit, no text under it).
-    let linkUrl = '';
-    if (type === 'link') {
-      if (body && String(body).trim()) throw httpError(400, 'Link posts cannot have text');
-      linkUrl = cleanLinkUrl(url); // 400 if it isn't a safe http(s) link
-    }
-    if (!communityName) throw httpError(400, 'Pick a community');
-
-    const community = await Community.findOne({ name: String(communityName).toLowerCase() });
-    if (!community) throw httpError(404, 'Community not found');
-
-    if (await isBanned(req.user.id, community.id)) {
-      throw httpError(403, 'You are banned from this community');
-    }
-
-    // The author comes from the login, NEVER from the form:
-    // otherwise anyone could post "as" someone else.
-    const post = new Post({
-      type,
-      title,
-      body: type === 'link' ? '' : body,
-      url: linkUrl,
-      community: community.id,
-      author: req.user.id,
-    });
-
-    // Check every rule (title required, lengths...) BEFORE uploading anything,
-    // so a bad form never leaves an image in Cloudinary.
-    await post.validate();
-
-    if (type === 'image') {
-      if (!req.file) throw httpError(400, 'Choose an image');
-      // The browser's label (image/png...) can lie: check the file's real first bytes.
-      if (!detectImageType(req.file.buffer)) {
-        throw httpError(400, 'That file is not a real JPG, PNG, GIF or WebP image');
-      }
-      if (!isCloudinaryReady()) {
-        throw httpError(503, 'Image uploads are not set up on this server (CLOUDINARY_URL)');
-      }
-
-      const image = await uploadImage(req.file.buffer);
-      post.imageUrl = image.url;
-      post.imagePublicId = image.publicId;
-    }
-
-    try {
-      await post.save();
-    } catch (err) {
-      // Two systems, two steps: the image is in Cloudinary but the post didn't save.
-      // Delete the image again so it isn't left behind with no post (an "orphan").
-      await deleteImage(post.imagePublicId).catch(() => {});
-      throw err;
-    }
-
-    // Fill in the community's name and icon, and the author's username, for the answer.
-    // Only 'username' from the author: never send their email.
-    await post.populate('community', 'name iconUrl creator');
-    await post.populate('author', 'username');
+    const post = await saveNewPost(req.user.id, req.body ?? {}, req.file);
     res.status(201).json(await toPostResponse(post, req.user.id));
   } catch (err) {
     next(err); // validation errors (missing title...) become 400 in app.js
   }
+}
+
+// Checks everything and saves a new post. Used by createPost, and by publishDraft
+// (draftController.js), so a published draft goes through EXACTLY the same rules.
+// Throws an httpError (400/403/404/503) if something is wrong.
+// Returns the saved post with its community and author filled in.
+export async function saveNewPost(userId, fields, file) {
+  const { community: communityName, title, body, url, type = 'text' } = fields;
+
+  if (!['text', 'image', 'link'].includes(type)) {
+    throw httpError(400, 'Type must be text, image or link');
+  }
+  if (type !== 'image' && file) throw httpError(400, 'Only image posts can have an image');
+
+  // Link posts: the link IS the post (like Reddit, no text under it).
+  let linkUrl = '';
+  if (type === 'link') {
+    if (body && String(body).trim()) throw httpError(400, 'Link posts cannot have text');
+    linkUrl = cleanLinkUrl(url); // 400 if it isn't a safe http(s) link
+  }
+  if (!communityName) throw httpError(400, 'Pick a community');
+
+  const community = await Community.findOne({ name: String(communityName).toLowerCase() });
+  if (!community) throw httpError(404, 'Community not found');
+
+  if (await isBanned(userId, community.id)) {
+    throw httpError(403, 'You are banned from this community');
+  }
+
+  // The author comes from the login, NEVER from the form:
+  // otherwise anyone could post "as" someone else.
+  const post = new Post({
+    type,
+    title,
+    body: type === 'link' ? '' : body,
+    url: linkUrl,
+    community: community.id,
+    author: userId,
+  });
+
+  // Check every rule (title required, lengths...) BEFORE uploading anything,
+  // so a bad form never leaves an image in Cloudinary.
+  await post.validate();
+
+  if (type === 'image') {
+    if (!file) throw httpError(400, 'Choose an image');
+    // The browser's label (image/png...) can lie: check the file's real first bytes.
+    if (!detectImageType(file.buffer)) {
+      throw httpError(400, 'That file is not a real JPG, PNG, GIF or WebP image');
+    }
+    if (!isCloudinaryReady()) {
+      throw httpError(503, 'Image uploads are not set up on this server (CLOUDINARY_URL)');
+    }
+
+    const image = await uploadImage(file.buffer);
+    post.imageUrl = image.url;
+    post.imagePublicId = image.publicId;
+  }
+
+  try {
+    await post.save();
+  } catch (err) {
+    // Two systems, two steps: the image is in Cloudinary but the post didn't save.
+    // Delete the image again so it isn't left behind with no post (an "orphan").
+    await deleteImage(post.imagePublicId).catch(() => {});
+    throw err;
+  }
+
+  // Fill in the community's name and icon, and the author's username, for the answer.
+  // Only 'username' from the author: never send their email.
+  await post.populate('community', 'name iconUrl creator');
+  await post.populate('author', 'username');
+  return post;
 }
 
 // GET /api/posts/:id

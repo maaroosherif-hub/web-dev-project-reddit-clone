@@ -68,6 +68,9 @@ export function LeftSidebar({ isOpen, onClose, communitiesVersion, onCommunityCr
           <NavLink to="/saved" className={linkClass} onClick={onClose}>
             Saved
           </NavLink>
+          <NavLink to="/drafts" className={linkClass} onClick={onClose}>
+            Drafts
+          </NavLink>
         </nav>
 
         <div className="left-sidebar-section">
