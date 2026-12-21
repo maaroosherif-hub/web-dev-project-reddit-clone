@@ -1,0 +1,27 @@
+.edit-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* The picture preview next to the link field. */
+.edit-profile-form-picture {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.edit-profile-form-picture-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.edit-profile-form-success {
+  margin: 0;
+  color: var(--color-success);
+}
+
+.edit-profile-form-error {
+  margin: 0;
+  color: var(--color-danger);
+}

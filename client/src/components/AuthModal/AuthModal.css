@@ -1,0 +1,56 @@
+/* Shared by AuthModal, LoginForm and SignupForm (one popup, three files). */
+.auth-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.auth-modal-intro {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.auth-modal-notice {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+}
+
+.auth-modal-error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+/* "✓ Available" / "Checking…" under the username field. */
+.auth-modal-status {
+  margin: calc(-1 * var(--space-3)) 0 0; /* sit where Input's empty error line is */
+  font-size: var(--font-size-sm);
+  color: var(--color-success);
+}
+
+.auth-modal-switch {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* Buttons that look like links ("Sign Up", "Log In", "← back"). */
+.auth-modal-link,
+.auth-modal-back {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-link);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-modal-back {
+  align-self: flex-start;
+  min-height: 32px; /* easy to tap */
+  overflow-wrap: anywhere; /* a very long email doesn't overflow on phones */
+  text-align: left;
+}

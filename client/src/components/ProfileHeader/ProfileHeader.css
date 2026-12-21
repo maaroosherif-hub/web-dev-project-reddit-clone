@@ -1,0 +1,51 @@
+.profile-header-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.profile-header-names {
+  flex: 1;
+  min-width: 0; /* long names shrink instead of pushing the button out */
+}
+
+.profile-header-title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  overflow-wrap: anywhere;
+}
+
+.profile-header-username {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.profile-header-details {
+  margin-top: var(--space-3);
+}
+
+.profile-header-bio {
+  margin: 0 0 var(--space-2);
+  white-space: pre-wrap; /* keep the line breaks the user typed */
+  overflow-wrap: anywhere;
+}
+
+.profile-header-stats {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Desktop: the About box on the right shows these details, so hide them here. */
+@media (min-width: 1200px) {
+  .profile-header-details {
+    display: none;
+  }
+}
+
+/* Phone: the button goes under the names so nothing gets squeezed. */
+@media (max-width: 767px) {
+  .profile-header-top {
+    flex-wrap: wrap;
+  }
+}

@@ -1,14 +1,23 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { useAuth } from '../../context/authContext.js';
 import { Button } from '../ui/Button/Button.jsx';
+import { Avatar } from '../ui/Avatar/Avatar.jsx';
+import { Dropdown } from '../ui/Dropdown/Dropdown.jsx';
 import './Navbar.css';
 
-// Top bar on every page: ☰ (phones only), logo, search, Create button.
-// Login / avatar menu come from Team 2 later.
+// Top bar on every page: ☰ (phones only), logo, search, Create button,
+// then Log In (logged out) or your avatar menu (logged in).
 // onMenuClick: called when ☰ is pressed (App opens the sidebar drawer).
 export function Navbar({ onMenuClick }) {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
+  const { user, openAuthModal, logout } = useAuth();
+
+  function handleLogout() {
+    logout();
+    navigate('/'); // don't stay on a page that showed your own data
+  }
 
   function handleSearch(event) {
     event.preventDefault(); // a form would normally reload the page (Lab 3)
@@ -45,6 +54,20 @@ export function Navbar({ onMenuClick }) {
       <Button variant="ghost" onClick={() => navigate('/submit')} aria-label="Create post">
         + <span className="navbar-create-text">Create</span>
       </Button>
+
+      {user ? (
+        <Dropdown
+          label="Account menu"
+          trigger={<Avatar src={user.avatarUrl} name={user.username} size={32} />}
+          items={[
+            { label: 'View profile', onClick: () => navigate(`/u/${user.username}`) },
+            { label: 'Settings', onClick: () => navigate('/settings') },
+            { label: 'Log out', onClick: handleLogout },
+          ]}
+        />
+      ) : (
+        <Button onClick={() => openAuthModal('login')}>Log In</Button>
+      )}
     </header>
   );
 }

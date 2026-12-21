@@ -1,11 +1,15 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { signup, login, getMe } from '../controllers/authController.js';
+import { loginLimiter } from '../middleware/loginLimiter.js';
+import { signup, login, getMe, usernameAvailable } from '../controllers/authController.js';
 
+// Mounted in app.js at /api/auth, so '/login' here is /api/auth/login.
 const router = Router();
 
 router.post('/signup', signup);
-router.post('/login', login);
+// loginLimiter runs first: it blocks a name after too many wrong passwords.
+router.post('/login', loginLimiter, login);
 router.get('/me', requireAuth, getMe);
+router.get('/username-available', usernameAvailable);
 
 export default router;

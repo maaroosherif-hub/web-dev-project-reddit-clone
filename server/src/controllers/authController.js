@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import User from '../models/User.js';
 import { httpError } from '../utils/httpError.js';
 import { signToken } from '../utils/token.js';
+import { checkPassword, checkUsername } from '../utils/validation.js';
 
 // POST /api/auth/signup   body: { username, email, password }
 export async function signup(req, res, next) {
@@ -9,9 +10,9 @@ export async function signup(req, res, next) {
     const { username, email, password } = req.body ?? {};
 
     // The model only ever sees the hash, so the password is checked here.
-    if (typeof password !== 'string' || password.length < 8) {
-      throw httpError(400, 'Password must be at least 8 characters');
-    }
+    // checkPassword returns '' when the password is fine, or the problem.
+    const passwordProblem = checkPassword(password);
+    if (passwordProblem) throw httpError(400, passwordProblem);
 
     // 12 = cost factor: how slow hashing is on purpose. Each +1 doubles the work.
     const passwordHash = await bcrypt.hash(password, 12);
@@ -67,6 +68,26 @@ export async function getMe(req, res, next) {
     if (!user) throw httpError(401, 'You need to log in');
 
     res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// GET /api/auth/username-available?username=marwan   → { available, message }
+// The sign-up form asks this while you type, before you press Sign Up.
+// It is only a hint: two people could still race for the same name, and the
+// unique index in User.js (→ 409 in signup) is what really protects it.
+export async function usernameAvailable(req, res, next) {
+  try {
+    const username = String(req.query.username ?? '');
+
+    // A name that breaks the rules is never available: say why.
+    const problem = checkUsername(username);
+    if (problem) return res.json({ available: false, message: problem });
+
+    // exists() is cheaper than findOne(): it only answers "is there one?".
+    const taken = await User.exists({ username: username.trim().toLowerCase() });
+    res.json({ available: !taken, message: taken ? 'That username is taken' : '' });
   } catch (err) {
     next(err);
   }

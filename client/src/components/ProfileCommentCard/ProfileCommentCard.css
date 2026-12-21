@@ -1,0 +1,42 @@
+.profile-comment-card {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.profile-comment-card-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.profile-comment-card-community {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.profile-comment-card-post {
+  color: var(--color-text-secondary);
+}
+
+.profile-comment-card-meta {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.profile-comment-card-body {
+  margin: 0 0 var(--space-2);
+  white-space: pre-wrap; /* keep the line breaks the user typed */
+}
+
+.profile-comment-card-score {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
