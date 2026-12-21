@@ -90,18 +90,12 @@
   font-style: italic;
 }
 
-/* In lists: about 3 lines, then the text fades out. */
+/* In lists: about 3 lines, then the text fades out.
+   The fade is a mask measured from the TOP (fully visible until 3em, gone at 4.5em),
+   so a one-line body is never faded, and it works on any background (hover, dark mode). */
 .markdown-body-short {
-  position: relative;
   max-height: 4.5em;
   overflow: hidden;
   color: var(--color-text-secondary);
-}
-
-.markdown-body-short::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: 1.5em;
-  background: linear-gradient(transparent, var(--color-bg));
+  mask-image: linear-gradient(to bottom, #000 3em, transparent 4.5em);
 }

@@ -26,3 +26,13 @@ h2,
 h3 {
   margin: 0 0 var(--space-3);
 }
+
+body {
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased; /* thinner, sharper text on Macs, like Reddit */
+}
+
+/* Selected text in Reddit's orange tint. */
+::selection {
+  background: rgba(255, 69, 0, 0.25);
+}

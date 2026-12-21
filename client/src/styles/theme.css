@@ -1,5 +1,10 @@
-/* All colours, sizes and fonts live here. Components only use var(--name). */
+/* All colours, sizes and fonts live here. Components only use var(--name).
+   Two colour sets: light (the default, below) and dark.
+   <html data-theme="dark"> swaps every colour at once (see utils/theme.js),
+   so no component needs its own dark-mode CSS. */
 :root {
+  color-scheme: light; /* the browser draws scrollbars and form controls light */
+
   /* brand */
   --color-brand: #ff4500;
   --color-brand-hover: #d93900;
@@ -10,12 +15,14 @@
 
   /* surfaces and text */
   --color-bg: #ffffff;
-  --color-bg-secondary: #f6f7f8;
-  --color-bg-hover: #e5ebee;
-  --color-border: #edeff1;
-  --color-text: #1c1c1c;
+  --color-bg-secondary: #f6f8f9; /* hover on rows and posts */
+  --color-bg-hover: #e5ebee; /* grey buttons, search box, selected link */
+  --color-bg-hover-strong: #d5dde1; /* hover on those grey buttons */
+  --color-border: #e5ebee;
+  --color-text: #0f1a1c;
   --color-text-secondary: #576f76;
-  --color-link: #0045ac;
+  --color-link: #115bca;
+  --color-on-brand: #ffffff; /* text on an orange button */
 
   /* type */
   --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -39,4 +46,23 @@
   --left-sidebar-width: 270px;
   --right-sidebar-width: 316px;
   --content-max-width: 756px;
+}
+
+/* Dark mode: only the colours change. Sizes and spacing stay the same. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-upvote: #ff5700;
+  --color-downvote: #8a80ff;
+  --color-danger: #ff5c6c;
+  --color-success: #5cc47a;
+
+  --color-bg: #0e1113;
+  --color-bg-secondary: #181c1f;
+  --color-bg-hover: #2a3236;
+  --color-bg-hover-strong: #3a4448;
+  --color-border: #2a3236;
+  --color-text: #eef1f3;
+  --color-text-secondary: #8ba2ad;
+  --color-link: #6a9bff;
 }
