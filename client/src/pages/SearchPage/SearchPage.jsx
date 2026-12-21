@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
-import { searchCommunities, searchPosts } from '../../api/api.js';
+import { searchCommunities, searchPosts, searchUsers } from '../../api/api.js';
 import { PostCard } from '../../components/posts/PostCard/PostCard.jsx';
 import './SearchPage.css';
 // Search results. Placeholder: Team 2 builds the real one.
@@ -14,11 +14,13 @@ export function SearchPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [posts, setPosts] = useState([]);
+  const [users, setUsers] = useState([]);
   useEffect(() => {
     const query = q.trim();
 
     setCommunities([]);
     setPosts([]);
+    setUsers([]);
     setSearchError('');
 
     if (query.length < 2) {
@@ -32,14 +34,17 @@ export function SearchPage() {
 
     async function loadResults() {
       try {
-        const [communityData, postData] = await Promise.all([
+        const [communityData, postData, userData] = await Promise.all([
           searchCommunities(query, controller.signal),
-          searchPosts(query, controller.signal)
+          searchPosts(query, controller.signal),
+          searchUsers(query, controller.signal)
+
         ]);
 
         if (!controller.signal.aborted) {
           setCommunities(communityData.communities);
           setPosts(postData.posts);
+          setUsers(userData.users);
         }
 
       } catch (error) {
@@ -86,6 +91,12 @@ export function SearchPage() {
         >
           Communities
         </button>
+        <button
+          className={searchType === 'people' ? 'active' : ''}
+          onClick={() => setSearchType('people')}
+        >
+          People
+        </button>
 
       </div>
 
@@ -93,9 +104,7 @@ export function SearchPage() {
 
       {searchError && <p>{searchError}</p>}
 
-      {!isLoading && !searchError && communities.length === 0 && (
-        <p>No communities found.</p>
-      )}
+
       {!isLoading && !searchError &&
         (searchType === 'all' || searchType === 'posts') && (
           <section>
@@ -139,6 +148,31 @@ export function SearchPage() {
               </Link>
             ))}
           </section>
-        )}    </PageLayout>
-  );
+        )}
+
+      {!isLoading && !searchError &&
+        (searchType === 'all' || searchType === 'people') && (
+          <section>
+            <h2>People</h2>
+
+            {users.length === 0 && (
+              <p>No users found.</p>
+            )}
+
+            {users.map(user => (
+              <Link
+                key={user.id}
+                to={`/u/${user.username}`}
+                className="community-search-result"
+              >
+                <h3>u/{user.username}</h3>
+
+                <p>{user.displayName}</p>
+
+                <p>{user.bio}</p>
+              </Link>
+            ))}
+          </section>
+        )}
+    </PageLayout>);
 }

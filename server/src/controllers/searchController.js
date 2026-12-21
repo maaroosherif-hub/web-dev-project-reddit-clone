@@ -1,5 +1,6 @@
 import Community from '../models/Community.js';
 import Post from '../models/Post.js';
+import User from '../models/User.js';
 
 export const searchSuggestions = async (req, res, next) => {
     try {
@@ -14,7 +15,7 @@ export const searchSuggestions = async (req, res, next) => {
         const query = q.trim().toLowerCase();
 
         if (query.length < 2) {
-            return res.json({ communities: [] });
+            return res.json({ communities: [], users: [] });
         }
 
         const escapedQuery = query.replace(
@@ -28,6 +29,13 @@ export const searchSuggestions = async (req, res, next) => {
             .sort({ memberCount: -1 })
             .limit(5);
 
+        const users = await User.find({
+            username: { $regex: '^' + escapedQuery }
+        })
+            .select('_id username displayName avatarUrl')
+            .sort({ username: 1 })
+            .limit(5);
+
         res.json({
             communities: communities.map(community => ({
                 id: community._id.toString(),
@@ -35,6 +43,12 @@ export const searchSuggestions = async (req, res, next) => {
                 description: community.description,
                 iconUrl: community.iconUrl,
                 memberCount: community.memberCount
+            })),
+            users: users.map(user => ({
+                id: user._id.toString(),
+                username: user.username,
+                displayName: user.displayName,
+                avatarUrl: user.avatarUrl
             }))
         });
 
@@ -138,6 +152,43 @@ export const searchPosts = async (req, res, next) => {
                     isEdited: post.isEdited,
                     createdAt: post.createdAt
                 }))
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+export const searchUsers = async (req, res, next) => {
+    try {
+        const q = req.query.q;
+
+        if (typeof q !== 'string' || q.trim().length > 100) {
+            return res.status(400).json({
+                message: 'Invalid search query'
+            });
+        }
+
+        const query = q.trim();
+
+        if (query.length < 2) {
+            return res.json({ users: [] });
+        }
+
+        const users = await User.find({
+            $text: { $search: query }
+        })
+            .select('_id username displayName bio avatarUrl')
+            .sort({ relevance: { $meta: 'textScore' } })
+            .limit(20);
+
+        res.json({
+            users: users.map(user => ({
+                id: user._id.toString(),
+                username: user.username,
+                displayName: user.displayName,
+                bio: user.bio,
+                avatarUrl: user.avatarUrl
+            }))
         });
 
     } catch (error) {

@@ -9,7 +9,10 @@ import './Navbar.css';
 
 export function Navbar({ onMenuClick }) {
   const [query, setQuery] = useState('');
-  const [suggestions, setSuggestions] = useState([]);
+  const [suggestions, setSuggestions] = useState({
+    communities: [],
+    users: []
+  });
   const [isLoading, setIsLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -20,7 +23,10 @@ export function Navbar({ onMenuClick }) {
   useEffect(() => {
     const trimmed = query.trim();
 
-    setSuggestions([]);
+    setSuggestions({
+      communities: [],
+      users: []
+    });
     setSearchError('');
 
     if (trimmed.length < 2) {
@@ -40,7 +46,10 @@ export function Navbar({ onMenuClick }) {
         );
 
         if (!controller.signal.aborted) {
-          setSuggestions(data.communities);
+          setSuggestions({
+            communities: data.communities,
+            users: data.users
+          });
         }
 
       } catch (error) {
@@ -135,30 +144,44 @@ export function Navbar({ onMenuClick }) {
           aria-label="Search"
         />
 
-        {isSearchOpen && suggestions.length > 0 && (
-          <div className="search-suggestions">
+        {isSearchOpen &&
+          (suggestions.communities.length > 0 ||
+            suggestions.users.length > 0) && (
+            <div className="search-suggestions">
 
-            {suggestions.map((community) => (
-              <Link
-                key={community.id}
-                to={`/r/${community.name}`}
-                className="search-suggestion-item"
-                onClick={() => setIsSearchOpen(false)}
-              >
-                <span>r/{community.name}</span>
+              {suggestions.communities.map((community) => (
+                <Link
+                  key={community.id}
+                  to={`/r/${community.name}`}
+                  className="search-suggestion-item"
+                  onClick={() => setIsSearchOpen(false)}
+                >
+                  <span>r/{community.name}</span>
 
-                <span>
-                  {community.memberCount}{' '}
-                  {community.memberCount === 1
-                    ? 'member'
-                    : 'members'}
-                </span>
+                  <span>
+                    {community.memberCount}{' '}
+                    {community.memberCount === 1
+                      ? 'member'
+                      : 'members'}
+                  </span>
 
-              </Link>
-            ))}
+                </Link>
+              ))}
+              {suggestions.users.map((user) => (
+                <Link
+                  key={user.id}
+                  to={`/u/${user.username}`}
+                  className="search-suggestion-item"
+                  onClick={() => setIsSearchOpen(false)}
+                >
+                  <span>u/{user.username}</span>
 
-          </div>
-        )}
+                  <span>{user.displayName}</span>
+                </Link>
+              ))}
+
+            </div>
+          )}
 
       </form>
 

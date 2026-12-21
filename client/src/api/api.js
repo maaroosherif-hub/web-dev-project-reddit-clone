@@ -268,6 +268,12 @@ export function searchPosts(query, signal) {
   );
 }
 
+export function searchUsers(query, signal) {
+  return request(
+    `/api/search/users?q=${encodeURIComponent(query)}`,
+    { signal }
+  );
+}
 // ---- Auth & profiles (Team 2: Marwan) ----
 
 export function signup(username, email, password) {
