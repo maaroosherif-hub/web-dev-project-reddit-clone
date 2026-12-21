@@ -22,3 +22,6 @@ yarn-error.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Kubernetes secrets with real values (use k8s/server-secrets.example.yaml as the template)
+k8s/server-secrets.yaml

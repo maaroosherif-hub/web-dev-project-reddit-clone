@@ -1,7 +1,8 @@
 // The ONLY place in the frontend that talks to the server.
 // Pages and components call these functions; they never call fetch() themselves.
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+// Empty ("") = same address as the website: the Docker build uses that, and nginx passes /api on to the server.
+const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
 
 // TEMPORARY until Team 2's login exists: Taher's devAuth reads this header.
 // Empty = the server uses DEV_USER_ID from server/.env.

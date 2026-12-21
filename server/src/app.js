@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
+import os from 'node:os';
 import communityRoutes from './routes/communityRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
@@ -11,8 +12,10 @@ const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use(express.json());
 
+// pod = the name of the machine (or container) that answered.
+// With several copies running, it shows which copy got the request.
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, pod: os.hostname() });
 });
 
 // Feature routes. Each feature mounts its router here.

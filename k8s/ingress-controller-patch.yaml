@@ -1,0 +1,11 @@
+# The Ingress controller must run on the control-plane node, because only that node
+# has Mac port 8081 connected to its port 80 (see kind-cluster.yaml).
+spec:
+  template:
+    spec:
+      nodeSelector:
+        ingress-ready: "true"
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
