@@ -143,10 +143,16 @@ export function voteDelta(before, after) {
   };
 }
 
-// How each sort order compares two comments. Ties go to the newer comment.
+// How each sort order compares two comments.
+// Best: Wilson score first. It only counts UPvotes, so every comment with no
+// upvotes ties at 0 (no votes, 1 downvote, 5 downvotes...). Then the higher
+// score (upvotes - downvotes) wins, so a downvoted comment sinks below one
+// with no votes. Last, the newer comment.
 const newestFirst = (a, b) => b.createdAt - a.createdAt;
+const higherScore = (a, b) => b.upvotes - b.downvotes - (a.upvotes - a.downvotes);
 const SORTS = {
-  best: (a, b) => wilsonScore(b.upvotes, b.downvotes) - wilsonScore(a.upvotes, a.downvotes) || newestFirst(a, b),
+  best: (a, b) =>
+    wilsonScore(b.upvotes, b.downvotes) - wilsonScore(a.upvotes, a.downvotes) || higherScore(a, b) || newestFirst(a, b),
   new: newestFirst,
 };
 

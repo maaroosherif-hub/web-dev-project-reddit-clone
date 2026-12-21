@@ -157,6 +157,17 @@ try {
   r = await call('GET', `/comments/${top.id}/replies`, null);
   check('replies endpoint works', r.status === 200 && r.data.length === 1);
 
+  // ---------- Best sort: no upvotes ties at Wilson 0, then the score decides ----------
+  const sortPost = await Post.create({ ...postFields, title: 'Sort test' });
+  r = await call('POST', commentsOf(sortPost), baher, { body: 'older, score 0' });
+  const zero = r.data;
+  r = await call('POST', commentsOf(sortPost), omar, { body: 'newer, score -1' });
+  const minusOne = r.data;
+  await call('POST', `/comments/${zero.id}/vote`, baher, { value: 0 }); // take back the auto-upvote → 0
+  await call('POST', `/comments/${minusOne.id}/vote`, omar, { value: -1 }); // → -1
+  r = await call('GET', `${commentsOf(sortPost)}?sort=best`, null);
+  check('Best: score 0 comes before a newer -1 (tie at Wilson 0)', r.data.map((c) => c.id).join() === [zero.id, minusOne.id].join());
+
   // ---------- other teams' routes still work ----------
   r = await call('GET', '/health', null);
   check('/api/health still answers', r.status === 200 && r.data.ok === true);
