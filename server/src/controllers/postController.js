@@ -2,6 +2,8 @@ import Post from '../models/Post.js';
 import Community from '../models/Community.js';
 import { httpError } from '../utils/httpError.js';
 import { canModerate, isBanned } from '../utils/moderation.js';
+import { detectImageType } from '../middleware/uploadImage.js';
+import { deleteImage, isCloudinaryReady, uploadImage } from '../config/cloudinary.js';
 
 // Turns a post from the database into the shape the website expects.
 // userId = who is asking, so we can tell them what THEY may do with it.
@@ -53,13 +55,19 @@ async function toPostResponse(post, userId) {
   };
 }
 
-// POST /api/posts   body: { community: 'webdev', title, body }
+// POST /api/posts
+//   Text post:  JSON      { community: 'webdev', title, body }
+//   Image post: form-data { type: 'image', community, title, body?, image: <file> }
+//               (uploadPostImage in the route has already put the file in req.file)
 export async function createPost(req, res, next) {
   try {
-    const { community: communityName, title, body, type = 'text' } = req.body;
+    const { community: communityName, title, body, type = 'text' } = req.body ?? {};
 
-    // Slice 1 builds text posts only. Image (slice 3) and link (slice 4) come later.
-    if (type !== 'text') throw httpError(400, 'Only text posts are supported for now');
+    // Link posts come in slice 4.
+    if (type !== 'text' && type !== 'image') {
+      throw httpError(400, 'Only text and image posts are supported for now');
+    }
+    if (type === 'text' && req.file) throw httpError(400, 'Text posts cannot have an image');
     if (!communityName) throw httpError(400, 'Pick a community');
 
     const community = await Community.findOne({ name: String(communityName).toLowerCase() });
@@ -71,13 +79,35 @@ export async function createPost(req, res, next) {
 
     // The author comes from the login, NEVER from the form:
     // otherwise anyone could post "as" someone else.
-    const post = await Post.create({
-      type: 'text',
-      title,
-      body,
-      community: community.id,
-      author: req.user.id,
-    });
+    const post = new Post({ type, title, body, community: community.id, author: req.user.id });
+
+    // Check every rule (title required, lengths...) BEFORE uploading anything,
+    // so a bad form never leaves an image in Cloudinary.
+    await post.validate();
+
+    if (type === 'image') {
+      if (!req.file) throw httpError(400, 'Choose an image');
+      // The browser's label (image/png...) can lie: check the file's real first bytes.
+      if (!detectImageType(req.file.buffer)) {
+        throw httpError(400, 'That file is not a real JPG, PNG, GIF or WebP image');
+      }
+      if (!isCloudinaryReady()) {
+        throw httpError(503, 'Image uploads are not set up on this server (CLOUDINARY_URL)');
+      }
+
+      const image = await uploadImage(req.file.buffer);
+      post.imageUrl = image.url;
+      post.imagePublicId = image.publicId;
+    }
+
+    try {
+      await post.save();
+    } catch (err) {
+      // Two systems, two steps: the image is in Cloudinary but the post didn't save.
+      // Delete the image again so it isn't left behind with no post (an "orphan").
+      await deleteImage(post.imagePublicId).catch(() => {});
+      throw err;
+    }
 
     // Fill in the community's name and icon, and the author's username, for the answer.
     // Only 'username' from the author: never send their email.
@@ -121,8 +151,9 @@ export async function updatePost(req, res, next) {
     if (post.isDeleted || post.isRemoved) {
       throw httpError(400, "This post can't be edited");
     }
-    if (post.type !== 'text') {
-      throw httpError(400, 'Only text posts can be edited');
+    // Text and image posts can change their text. The image itself, like the title, can't.
+    if (post.type !== 'text' && post.type !== 'image') {
+      throw httpError(400, "This post's text can't be edited");
     }
     if (req.body?.title !== undefined) {
       throw httpError(400, "The title can't be changed");
