@@ -293,6 +293,20 @@ export function approveComment(commentId) {
   });
 }
 
+// ---- Voting & Feed (Youssef's endpoints) ----
+
+// value: 1 = upvote, -1 = downvote, 0 = take the vote back.
+// Answer: { id, score, userVote }
+export function votePost(postId, value) {
+  return request(`/api/posts/${postId}/vote`, { method: 'POST', body: JSON.stringify({ value }) });
+}
+
+// One page of the home feed. sort: 'new' | 'top'. range (for top): 'day' | 'week' | 'all'.
+// page starts at 1. Answer: { posts, page, hasMore }. Each post has score and userVote.
+export function getFeed(sort = 'new', page = 1, range = 'all') {
+  return request(`/api/feed?sort=${sort}&page=${page}&range=${range}`);
+}
+
 // ---- Search endpoints (Etribby) ----
 
 export function getSearchSuggestions(query, signal) {
@@ -322,6 +336,7 @@ export function searchUsers(query, signal) {
     { signal }
   );
 }
+
 // ---- Auth & profiles (Team 2: Marwan) ----
 
 export function signup(username, email, password) {
