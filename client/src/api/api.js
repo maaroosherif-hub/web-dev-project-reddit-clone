@@ -329,13 +329,24 @@ export function searchUsers(query, signal) {
     { signal }
   );
 }
-
 export function searchMedia(query, signal) {
   return request(
     `/api/search/media?q=${encodeURIComponent(query)}`,
     { signal }
   );
 }
+
+// ---- AI endpoints (Etribby) ----
+
+export function summarizePost(postId) {
+  return request(
+    `/api/ai/summarize/${encodeURIComponent(postId)}`,
+    { method: 'POST' }
+  );
+}
+
+
+
 
 // ---- Auth & profiles (Team 2: Marwan) ----
 

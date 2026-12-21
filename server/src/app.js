@@ -13,6 +13,7 @@ import savedPostRoutes from './routes/savedPostRoutes.js';
 import draftRoutes from './routes/draftRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.use('/api/search', searchRoutes);
 app.use('/api/drafts', draftRoutes);
 app.use('/api/chats', chatRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ message: 'Not found' });
