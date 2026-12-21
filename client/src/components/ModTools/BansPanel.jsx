@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { getBans, unbanUser } from '../../api/api.js';
 import { timeAgo } from '../../utils/timeAgo.js';
+import { Avatar } from '../ui/Avatar/Avatar.jsx';
 import { Button } from '../ui/Button/Button.jsx';
 import { Spinner } from '../ui/Spinner/Spinner.jsx';
 import { BanForm } from './BanForm.jsx';
 import './ModTools.css';
 
-// The banned users, plus a form to ban someone by id.
+// The banned users, plus a form to ban someone by username.
 export function BansPanel({ communityName }) {
   const [bans, setBans] = useState(null); // null = loading
   const [loadError, setLoadError] = useState('');
@@ -25,8 +26,8 @@ export function BansPanel({ communityName }) {
   }, [communityName]);
 
   // Newest first, same order as the server.
-  function handleBanned(userId, reason) {
-    setBans((prev) => [{ id: userId, reason, bannedAt: new Date().toISOString() }, ...prev]);
+  function handleBanned(ban) {
+    setBans((prev) => [ban, ...prev]);
   }
 
   async function handleUnban(userId) {
@@ -67,8 +68,9 @@ export function BansPanel({ communityName }) {
         <ul className="mod-tools-list">
           {bans.map((ban) => (
             <li key={ban.id} className="mod-tools-item">
+              <Avatar src={ban.avatarUrl} name={ban.username} size={32} />
               <div className="mod-tools-item-info">
-                <span className="mod-tools-user">{ban.id}</span>
+                <span className="mod-tools-user">u/{ban.username}</span>
                 <span className="mod-tools-note">
                   Banned {timeAgo(ban.bannedAt)}
                   {ban.reason && `: ${ban.reason}`}

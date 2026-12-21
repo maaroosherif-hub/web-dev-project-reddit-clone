@@ -10,3 +10,5 @@ data:
   NODE_ENV: production
   # The website's address in the cluster (the Ingress, step 7), allowed by CORS.
   CLIENT_URL: http://localhost:8081
+  # How long a login lasts.
+  JWT_EXPIRES_IN: 7d

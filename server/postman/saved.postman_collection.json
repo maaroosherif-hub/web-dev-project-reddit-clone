@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Reddit Clone - Saved posts",
-    "description": "Saved posts API (Taher). Run in order, from top to bottom. Set the collection variables first: baseUrl (port 5001 if your Mac uses 5000 for AirPlay), community (a test community, made by the first request), devUserId and otherUserId (any two different 24-hex ids, sent as x-user-id and used by devAuth until login exists).",
+    "description": "Saved posts API (Taher). Run in order. The first folder signs up (or logs in) two test accounts and keeps their tokens. Set baseUrl first (port 5001 if your Mac uses 5000 for AirPlay).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -14,19 +14,289 @@
       "value": "postman_test"
     },
     {
-      "key": "devUserId",
-      "value": "64c000000000000000000001"
-    },
-    {
       "key": "otherUserId",
-      "value": "64c000000000000000000002"
+      "value": ""
     },
     {
       "key": "postId",
       "value": ""
+    },
+    {
+      "key": "modUserId",
+      "value": ""
+    },
+    {
+      "key": "modUsername",
+      "value": "postman_mod"
+    },
+    {
+      "key": "otherUsername",
+      "value": "postman_other"
+    },
+    {
+      "key": "password",
+      "value": "postman-test-123"
+    },
+    {
+      "key": "modToken",
+      "value": ""
+    },
+    {
+      "key": "otherToken",
+      "value": ""
     }
   ],
   "item": [
+    {
+      "name": "Setup: log in",
+      "description": "Makes (or reuses) two test accounts and keeps their login tokens. Run this folder first.",
+      "item": [
+        {
+          "name": "Sign up the test user (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{modUsername}}\",\n  \"email\": \"{{modUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/signup",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{modUsername}}\",\n  \"email\": \"{{modUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That username is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('modToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('modUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in the test user (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"{{modUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"{{modUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"<the login token>\",\n  \"user\": {\n    \"username\": \"postman_mod\",\n    \"email\": \"postman_mod@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T19:00:42.131Z\",\n    \"updatedAt\": \"2026-12-21T19:00:42.131Z\",\n    \"id\": \"6b29775a5048ee3a017a3f84\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('modToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('modUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign up the other user (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{otherUsername}}\",\n  \"email\": \"{{otherUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/signup",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{otherUsername}}\",\n  \"email\": \"{{otherUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That username is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('otherToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('otherUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in the other user (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"{{otherUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"{{otherUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"<the login token>\",\n  \"user\": {\n    \"username\": \"postman_other\",\n    \"email\": \"postman_other@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T19:00:42.922Z\",\n    \"updatedAt\": \"2026-12-21T19:00:42.922Z\",\n    \"id\": \"6b29775a5048ee3a017a3f85\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('otherToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('otherUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "Setup: create the test community (201, or 409 if it exists)",
       "event": [
@@ -47,8 +317,9 @@
             "value": "application/json"
           },
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "body": {
@@ -69,8 +340,9 @@
                 "value": "application/json"
               },
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "body": {
@@ -112,8 +384,9 @@
             "value": "application/json"
           },
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "body": {
@@ -134,8 +407,9 @@
                 "value": "application/json"
               },
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "body": {
@@ -173,8 +447,9 @@
         "method": "PUT",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/{{postId}}",
@@ -187,8 +462,9 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -222,8 +498,9 @@
         "method": "PUT",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -235,8 +512,9 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -270,8 +548,9 @@
         "method": "GET",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/{{postId}}",
@@ -284,8 +563,9 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -319,8 +599,9 @@
         "method": "GET",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{otherUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/{{postId}}",
@@ -333,8 +614,9 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{otherUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -371,8 +653,9 @@
         "method": "GET",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved?page=1",
@@ -385,8 +668,9 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved?page=1"
@@ -400,6 +684,45 @@
             }
           ],
           "body": "{\n  \"posts\": [\n    {\n      \"id\": \"6b2880a9fdb1638f6ab9ce5d\",\n      \"type\": \"text\",\n      \"title\": \"Post to save\",\n      \"body\": \"\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b2880a9fdb1638f6ab9ce5b\",\n        \"name\": \"postman_test\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"64c000000000000000000001\",\n        \"username\": null\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T01:28:09.898Z\",\n      \"updatedAt\": \"2026-12-21T01:28:09.898Z\",\n      \"isSaved\": true\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "My saved posts as a guest (401)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/saved",
+        "description": "Saved posts are private: no login, no list."
+      },
+      "response": [
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/saved"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"You need to log in\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401', () => pm.response.to.have.status(401));"
+            ]
+          }
         }
       ]
     },
@@ -421,8 +744,9 @@
         "method": "GET",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/communities/{{community}}/posts",
@@ -435,8 +759,9 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/communities/{{community}}/posts"
@@ -470,8 +795,9 @@
         "method": "PUT",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/64b000000000000000000099"
@@ -483,8 +809,9 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/64b000000000000000000099"
@@ -518,8 +845,9 @@
         "method": "PUT",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/not-an-id"
@@ -531,8 +859,9 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/not-an-id"
@@ -550,14 +879,14 @@
       ]
     },
     {
-      "name": "Save with a bad user id (401)",
+      "name": "Save with a fake login token (401)",
       "event": [
         {
           "listen": "test",
           "script": {
             "exec": [
               "pm.test('status 401', () => pm.response.to.have.status(401));",
-              "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('You need to log in'));"
+              "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Your session has expired. Please log in again.'));"
             ]
           }
         }
@@ -566,11 +895,13 @@
         "method": "PUT",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "not-an-id"
+            "key": "Authorization",
+            "value": "Bearer not-a-real-token",
+            "type": "text"
           }
         ],
-        "url": "{{baseUrl}}/api/saved/{{postId}}"
+        "url": "{{baseUrl}}/api/saved/{{postId}}",
+        "description": "A token that our server did not sign is refused."
       },
       "response": [
         {
@@ -579,8 +910,9 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "not-an-id"
+                "key": "Authorization",
+                "value": "Bearer not-a-real-token",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -593,7 +925,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"message\": \"You need to log in\"\n}"
+          "body": "{\n  \"message\": \"Your session has expired. Please log in again.\"\n}"
         }
       ]
     },
@@ -613,12 +945,13 @@
         "method": "POST",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/communities/{{community}}/posts/{{postId}}/remove",
-        "description": "From the Communities API. The test community's moderator is devUserId."
+        "description": "From the Communities API. The test community's moderator is modUserId."
       },
       "response": [
         {
@@ -627,8 +960,9 @@
             "method": "POST",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/communities/{{community}}/posts/{{postId}}/remove"
@@ -662,8 +996,9 @@
         "method": "GET",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved"
@@ -675,8 +1010,9 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved"
@@ -710,8 +1046,9 @@
         "method": "PUT",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -723,8 +1060,9 @@
             "method": "PUT",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -758,8 +1096,9 @@
         "method": "DELETE",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/{{postId}}",
@@ -772,8 +1111,9 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -807,8 +1147,9 @@
         "method": "DELETE",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -820,8 +1161,9 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -855,8 +1197,9 @@
         "method": "GET",
         "header": [
           {
-            "key": "x-user-id",
-            "value": "{{devUserId}}"
+            "key": "Authorization",
+            "value": "Bearer {{modToken}}",
+            "type": "text"
           }
         ],
         "url": "{{baseUrl}}/api/saved/{{postId}}"
@@ -868,8 +1211,9 @@
             "method": "GET",
             "header": [
               {
-                "key": "x-user-id",
-                "value": "{{devUserId}}"
+                "key": "Authorization",
+                "value": "Bearer {{modToken}}",
+                "type": "text"
               }
             ],
             "url": "{{baseUrl}}/api/saved/{{postId}}"

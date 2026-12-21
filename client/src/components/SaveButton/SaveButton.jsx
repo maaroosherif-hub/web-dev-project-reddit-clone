@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSavedState, savePost, unsavePost } from '../../api/api.js';
+import { useAuth } from '../../context/authContext.js';
 import { Button } from '../ui/Button/Button.jsx';
 
 // Save / Saved toggle for one post.
@@ -7,13 +8,14 @@ import { Button } from '../ui/Button/Button.jsx';
 // Leave it out and the button asks the server itself (post page).
 // onChange(isSaved): called after the server accepted the change.
 export function SaveButton({ postId, isSaved: initialSaved, onChange }) {
+  const { user, openAuthModal } = useAuth(); // user is null for a guest
   const [isSaved, setIsSaved] = useState(initialSaved ?? false);
-  const [isLoading, setIsLoading] = useState(initialSaved === undefined);
+  const [isLoading, setIsLoading] = useState(initialSaved === undefined && Boolean(user));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (initialSaved !== undefined) return;
+    if (initialSaved !== undefined || !user) return;
     let ignore = false;
 
     async function load() {
@@ -31,9 +33,10 @@ export function SaveButton({ postId, isSaved: initialSaved, onChange }) {
     return () => {
       ignore = true;
     };
-  }, [postId, initialSaved]);
+  }, [postId, initialSaved, user]);
 
   async function handleClick() {
+    if (!user) return openAuthModal('login');
     setError('');
     setIsSaving(true);
     try {

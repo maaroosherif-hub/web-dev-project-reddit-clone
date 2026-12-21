@@ -3,12 +3,24 @@ import Community from '../models/Community.js';
 import Membership from '../models/Membership.js';
 import Ban from '../models/Ban.js';
 import Post from '../models/Post.js';
+import User from '../models/User.js';
 import SavedPost from '../models/SavedPost.js';
 import { httpError } from '../utils/httpError.js';
 import { isModerator, isBanned } from '../utils/moderation.js';
 import { toPostListItem } from '../utils/postListItem.js';
 
 const POSTS_PER_PAGE = 10;
+
+// What we show about a user in the members and bans lists.
+const USER_FIELDS = 'username avatarUrl';
+
+// A populated user → { id, username, avatarUrl }. If the account was deleted, user is null:
+// we still send the id we stored so the moderator can unban it.
+function userSummary(user, storedId) {
+  return user
+    ? { id: user.id, username: user.username, avatarUrl: user.avatarUrl }
+    : { id: storedId.toString(), username: '[deleted]', avatarUrl: '' };
+}
 
 async function findByName(name) {
   const community = await Community.findOne({ name: name.toLowerCase() });
@@ -60,17 +72,18 @@ export async function getMyCommunities(req, res, next) {
   }
 }
 
-// GET /api/communities/:name
+// GET /api/communities/:name   guests can read it too
 export async function getCommunity(req, res, next) {
   try {
     const community = await findByName(req.params.name);
-    const isMember = await Membership.exists({ user: req.user.id, community: community.id });
+    const userId = req.user?.id; // undefined for a guest
+    const isMember = userId && (await Membership.exists({ user: userId, community: community.id }));
 
     res.json({
       ...community.toJSON(),
       isMember: Boolean(isMember),
-      isModerator: isModerator(req.user.id, community),
-      isBanned: await isBanned(req.user.id, community.id),
+      isModerator: isModerator(userId, community),
+      isBanned: await isBanned(userId, community.id),
     });
   } catch (err) {
     next(err);
@@ -133,7 +146,7 @@ export async function leaveCommunity(req, res, next) {
   }
 }
 
-// GET /api/communities/:name/posts?page=1   newest first
+// GET /api/communities/:name/posts?page=1   newest first, guests can read it too
 export async function getCommunityPosts(req, res, next) {
   try {
     const community = await findByName(req.params.name);
@@ -147,8 +160,10 @@ export async function getCommunityPosts(req, res, next) {
 
     const pagePosts = found.slice(0, POSTS_PER_PAGE);
 
-    // Which of these posts did I save? One query for the whole page.
-    const saved = await SavedPost.find({ user: req.user.id, post: { $in: pagePosts.map((p) => p.id) } });
+    // Which of these posts did I save? One query for the whole page. A guest saved nothing.
+    const saved = req.user
+      ? await SavedPost.find({ user: req.user.id, post: { $in: pagePosts.map((p) => p.id) } })
+      : [];
     const savedIds = new Set(saved.map((s) => s.post.toString()));
 
     const posts = pagePosts.map((post) => ({ ...toPostListItem(post, community), isSaved: savedIds.has(post.id) }));
@@ -201,18 +216,20 @@ export async function updateCommunity(req, res, next) {
   }
 }
 
-// GET /api/communities/:name/members
+// GET /api/communities/:name/members   guests can read it too
 export async function getMembers(req, res, next) {
   try {
     const community = await findByName(req.params.name);
-    const memberships = await Membership.find({ community: community.id }).sort({ createdAt: 1 });
+    const memberships = await Membership.find({ community: community.id })
+      .sort({ createdAt: 1 })
+      .populate('user', USER_FIELDS);
 
-    // No User model yet, so we send user ids. Later: populate('user', 'username avatarUrl').
     res.json(
       memberships.map((m) => ({
-        id: m.user.toString(),
+        // populated('user') = the id we stored, even when the user was deleted.
+        ...userSummary(m.user, m.populated('user')),
         joinedAt: m.createdAt,
-        isModerator: isModerator(m.user, community),
+        isModerator: isModerator(m.populated('user'), community),
       }))
     );
   } catch (err) {
@@ -226,32 +243,42 @@ export async function getBans(req, res, next) {
     const community = await findByName(req.params.name);
     requireModerator(req.user.id, community);
 
-    const bans = await Ban.find({ community: community.id }).sort({ createdAt: -1 });
-    res.json(bans.map((b) => ({ id: b.user.toString(), reason: b.reason, bannedAt: b.createdAt })));
+    const bans = await Ban.find({ community: community.id }).sort({ createdAt: -1 }).populate('user', USER_FIELDS);
+    res.json(
+      bans.map((b) => ({ ...userSummary(b.user, b.populated('user')), reason: b.reason, bannedAt: b.createdAt }))
+    );
   } catch (err) {
     next(err);
   }
 }
 
-// POST /api/communities/:name/bans   body: { userId, reason }   moderator only
+// POST /api/communities/:name/bans   body: { username, reason } or { userId, reason }   moderator only
+// The mod tools page sends a username; the members list sends the id it already has.
 export async function banUser(req, res, next) {
   try {
     let community = await findByName(req.params.name);
     requireModerator(req.user.id, community);
 
-    const { userId, reason } = req.body;
-    if (!mongoose.isValidObjectId(userId)) throw httpError(400, 'Invalid user id');
-    if (isModerator(userId, community)) throw httpError(400, "You can't ban the moderator");
+    const { username, userId, reason } = req.body;
+    let user;
+    if (username) {
+      user = await User.findOne({ username: String(username).trim().toLowerCase().replace(/^u\//, '') });
+    } else {
+      if (!mongoose.isValidObjectId(userId)) throw httpError(400, 'Invalid user id');
+      user = await User.findById(userId);
+    }
+    if (!user) throw httpError(404, 'User not found');
+    if (isModerator(user.id, community)) throw httpError(400, "You can't ban the moderator");
 
     try {
-      await Ban.create({ user: userId, community: community.id, reason, bannedBy: req.user.id });
+      await Ban.create({ user: user.id, community: community.id, reason, bannedBy: req.user.id });
     } catch (err) {
       if (err.code === 11000) throw httpError(409, 'This user is already banned');
       throw err;
     }
 
     // A banned user stops being a member. Only lower the count if they really were one.
-    const result = await Membership.deleteOne({ user: userId, community: community.id });
+    const result = await Membership.deleteOne({ user: user.id, community: community.id });
     if (result.deletedCount === 1) {
       community = await Community.findByIdAndUpdate(
         community.id,
@@ -260,7 +287,12 @@ export async function banUser(req, res, next) {
       );
     }
 
-    res.status(201).json({ id: userId, memberCount: community.memberCount });
+    res.status(201).json({
+      ...userSummary(user),
+      reason: reason ?? '',
+      bannedAt: new Date(),
+      memberCount: community.memberCount,
+    });
   } catch (err) {
     next(err);
   }

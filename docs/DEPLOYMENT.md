@@ -81,16 +81,16 @@ kind load docker-image reddit-server:v2 reddit-client:v1 --name reddit
 ### 3. Settings and secrets
 
 The Secret is made straight from `server/.env`, so the password is never written in a file in git.
-Only the 2 sensitive values are taken from it.
+Only the sensitive values are taken from it (database, login secret, Cloudinary key, dev user).
 
 ```bash
 kubectl apply -f k8s/namespace.yaml
 kubectl apply -f k8s/server-config.yaml
 kubectl create secret generic server-secrets -n reddit \
-  --from-env-file=<(grep -E '^(MONGODB_URI|DEV_USER_ID)=' server/.env)
+  --from-env-file=<(grep -E '^(MONGODB_URI|JWT_SECRET|CLOUDINARY_URL|DEV_USER_ID)=' server/.env)
 ```
 
-When a new secret is added to `.env` (for example `JWT_SECRET`), add it to the `grep`, delete the Secret
+When a new secret is added to `.env`, add it to the `grep`, delete the Secret
 (`kubectl delete secret server-secrets -n reddit`), create it again, and run
 `kubectl rollout restart deployment/server -n reddit`.
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSavedPosts } from '../../api/api.js';
+import { useAuth } from '../../context/authContext.js';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
 import { PostCard } from '../../components/posts/PostCard/PostCard.jsx';
 import { SaveButton } from '../../components/SaveButton/SaveButton.jsx';
@@ -9,6 +10,7 @@ import './SavedPage.css';
 
 // /saved: the posts I saved, the last one I saved first, with a Load more button.
 export function SavedPage() {
+  const { user, openAuthModal } = useAuth(); // user is null for a guest
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1); // the page we want
   const [hasMore, setHasMore] = useState(false);
@@ -17,6 +19,7 @@ export function SavedPage() {
   const [reloadKey, setReloadKey] = useState(0); // bump it to load again ("Try again")
 
   useEffect(() => {
+    if (!user) return; // nothing to load: the page below asks them to log in
     let ignore = false;
 
     async function load() {
@@ -38,10 +41,20 @@ export function SavedPage() {
     return () => {
       ignore = true;
     };
-  }, [page, reloadKey]);
+  }, [page, reloadKey, user]);
 
   // Unsaving keeps the post on the page, so a wrong click can be undone with Save.
   // It's gone the next time the page loads.
+
+  if (!user) {
+    return (
+      <PageLayout>
+        <h1 className="saved-page-title">Saved posts</h1>
+        <p>Log in to see the posts you saved.</p>
+        <Button onClick={() => openAuthModal('login')}>Log In</Button>
+      </PageLayout>
+    );
+  }
 
   return (
     <PageLayout>

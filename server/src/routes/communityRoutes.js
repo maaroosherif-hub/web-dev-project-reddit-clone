@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { devAuth } from '../middleware/devAuth.js';
+import { requireAuth, optionalAuth } from '../middleware/auth.js';
 import {
   createCommunity,
   getMyCommunities,
@@ -17,22 +17,22 @@ import {
 
 const router = Router();
 
-// TEMPORARY: devAuth becomes requireAuth when Team 2's login is ready.
-router.use(devAuth);
-
-router.post('/', createCommunity);
-router.get('/mine', getMyCommunities); // must come before '/:name', or "mine" is read as a name
-router.get('/:name', getCommunity);
-router.post('/:name/join', joinCommunity);
-router.delete('/:name/join', leaveCommunity);
-router.get('/:name/posts', getCommunityPosts);
+// Team 2's login decides who is asking:
+//   requireAuth  = must be logged in, otherwise 401 (anything that changes data, or "my" lists)
+//   optionalAuth = guests can read too (req.user is null for them)
+router.post('/', requireAuth, createCommunity);
+router.get('/mine', requireAuth, getMyCommunities); // must come before '/:name', or "mine" is read as a name
+router.get('/:name', optionalAuth, getCommunity);
+router.post('/:name/join', requireAuth, joinCommunity);
+router.delete('/:name/join', requireAuth, leaveCommunity);
+router.get('/:name/posts', optionalAuth, getCommunityPosts);
+router.get('/:name/members', optionalAuth, getMembers);
 
 // Moderator tools (the controller checks that the user is the moderator).
-router.patch('/:name', updateCommunity);
-router.post('/:name/posts/:postId/remove', removeCommunityPost);
-router.get('/:name/members', getMembers);
-router.get('/:name/bans', getBans);
-router.post('/:name/bans', banUser);
-router.delete('/:name/bans/:userId', unbanUser);
+router.patch('/:name', requireAuth, updateCommunity);
+router.post('/:name/posts/:postId/remove', requireAuth, removeCommunityPost);
+router.get('/:name/bans', requireAuth, getBans);
+router.post('/:name/bans', requireAuth, banUser);
+router.delete('/:name/bans/:userId', requireAuth, unbanUser);
 
 export default router;
