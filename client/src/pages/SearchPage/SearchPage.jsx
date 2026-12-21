@@ -1,26 +1,35 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
-import { searchCommunities, searchPosts, searchUsers } from '../../api/api.js';
+import {
+  searchCommunities,
+  searchPosts,
+  searchUsers,
+  searchMedia
+} from '../../api/api.js';
 import { PostCard } from '../../components/posts/PostCard/PostCard.jsx';
 import './SearchPage.css';
-// Search results. Placeholder: Team 2 builds the real one.
+
 export function SearchPage() {
-  // For the URL /search?q=cats, searchParams.get('q') returns 'cats'.
   const [searchParams] = useSearchParams();
   const q = searchParams.get('q') || '';
+
   const [communities, setCommunities] = useState([]);
+  const [posts, setPosts] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [media, setMedia] = useState([]);
+
   const [searchType, setSearchType] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
-  const [posts, setPosts] = useState([]);
-  const [users, setUsers] = useState([]);
+
   useEffect(() => {
     const query = q.trim();
 
     setCommunities([]);
     setPosts([]);
     setUsers([]);
+    setMedia([]);
     setSearchError('');
 
     if (query.length < 2) {
@@ -34,17 +43,19 @@ export function SearchPage() {
 
     async function loadResults() {
       try {
-        const [communityData, postData, userData] = await Promise.all([
-          searchCommunities(query, controller.signal),
-          searchPosts(query, controller.signal),
-          searchUsers(query, controller.signal)
-
-        ]);
+        const [communityData, postData, userData, mediaData] =
+          await Promise.all([
+            searchCommunities(query, controller.signal),
+            searchPosts(query, controller.signal),
+            searchUsers(query, controller.signal),
+            searchMedia(query, controller.signal)
+          ]);
 
         if (!controller.signal.aborted) {
           setCommunities(communityData.communities);
           setPosts(postData.posts);
           setUsers(userData.users);
+          setMedia(mediaData.media);
         }
 
       } catch (error) {
@@ -66,9 +77,11 @@ export function SearchPage() {
     };
 
   }, [q]);
+
   return (
     <PageLayout>
       <h1>Search results for "{q}"</h1>
+
       <div className="search-tabs">
 
         <button
@@ -91,6 +104,7 @@ export function SearchPage() {
         >
           Communities
         </button>
+
         <button
           className={searchType === 'people' ? 'active' : ''}
           onClick={() => setSearchType('people')}
@@ -98,12 +112,18 @@ export function SearchPage() {
           People
         </button>
 
+        <button
+          className={searchType === 'media' ? 'active' : ''}
+          onClick={() => setSearchType('media')}
+        >
+          Media
+        </button>
+
       </div>
 
       {isLoading && <p>Searching...</p>}
 
       {searchError && <p>{searchError}</p>}
-
 
       {!isLoading && !searchError &&
         (searchType === 'all' || searchType === 'posts') && (
@@ -174,5 +194,22 @@ export function SearchPage() {
             ))}
           </section>
         )}
-    </PageLayout>);
+
+      {!isLoading && !searchError &&
+        searchType === 'media' && (
+          <section>
+            <h2>Media</h2>
+
+            {media.length === 0 && (
+              <p>No media found.</p>
+            )}
+
+            {media.map(post => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </section>
+        )}
+
+    </PageLayout>
+  );
 }
