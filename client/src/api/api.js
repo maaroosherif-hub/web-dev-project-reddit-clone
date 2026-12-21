@@ -337,6 +337,13 @@ export function searchUsers(query, signal) {
   );
 }
 
+export function searchMedia(query, signal) {
+  return request(
+    `/api/search/media?q=${encodeURIComponent(query)}`,
+    { signal }
+  );
+}
+
 // ---- Auth & profiles (Team 2: Marwan) ----
 
 export function signup(username, email, password) {
