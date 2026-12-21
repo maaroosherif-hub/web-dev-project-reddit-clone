@@ -161,6 +161,19 @@ export function getPost(postId) {
   return request(`/api/posts/${encodeURIComponent(postId)}`);
 }
 
+// Edit your own text post. Only the body can change. Returns the updated post.
+export function updatePost(postId, body) {
+  return request(`/api/posts/${encodeURIComponent(postId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ body }),
+  });
+}
+
+// Delete your own post (soft delete). Returns the post as everyone now sees it: "[deleted]".
+export function deletePost(postId) {
+  return request(`/api/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+}
+
 // ---- Saved posts (Taher's endpoints) ----
 
 // My saved posts, the last one I saved first: { posts, page, hasMore } (10 per page)
