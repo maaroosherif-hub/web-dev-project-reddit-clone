@@ -4,7 +4,8 @@ import { Input } from '../ui/Input/Input.jsx';
 import { Button } from '../ui/Button/Button.jsx';
 
 // The Log In view of AuthModal. Styles are in AuthModal.css.
-export function LoginForm({ notice, onSwitch }) {
+// onSwitch: go to Sign Up.  onForgot: go to "Reset your password".
+export function LoginForm({ notice, onSwitch, onForgot }) {
   const { login } = useAuth();
   const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -49,6 +50,9 @@ export function LoginForm({ notice, onSwitch }) {
         onChange={(event) => setPassword(event.target.value)}
         autoComplete="current-password"
       />
+      <button type="button" className="auth-modal-link auth-modal-forgot" onClick={onForgot}>
+        Forgot password?
+      </button>
 
       {error && (
         <p className="auth-modal-error" role="alert">

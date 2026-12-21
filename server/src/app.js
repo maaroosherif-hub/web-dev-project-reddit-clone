@@ -6,6 +6,8 @@ import communityRoutes from './routes/communityRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
+import voteRoutes from './routes/voteRoutes.js';
+import feedRoutes from './routes/feedRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import savedPostRoutes from './routes/savedPostRoutes.js';
@@ -25,6 +27,8 @@ app.get('/api/health', (req, res) => {
 // Feature routes.
 app.use('/api', commentRoutes);
 app.use('/api/communities', communityRoutes);
+app.use('/api', voteRoutes);
+app.use('/api', feedRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/posts', postRoutes);

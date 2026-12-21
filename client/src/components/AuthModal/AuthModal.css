@@ -54,3 +54,11 @@
   overflow-wrap: anywhere; /* a very long email doesn't overflow on phones */
   text-align: left;
 }
+
+/* "Forgot password?" under the password field, on the right. */
+.auth-modal-forgot {
+  align-self: flex-end;
+  margin-top: calc(-1 * var(--space-3)); /* sit close to the password field */
+  min-height: 32px; /* easy to tap */
+  font-size: var(--font-size-sm);
+}

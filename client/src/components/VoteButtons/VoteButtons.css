@@ -1,0 +1,28 @@
+.vote-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.vote-buttons-arrow {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  padding: var(--space-1);
+}
+
+.vote-buttons-arrow:hover {
+  background: var(--color-bg-hover);
+}
+
+.vote-buttons-up {
+  color: var(--color-upvote);
+}
+
+.vote-buttons-down {
+  color: var(--color-downvote);
+}
