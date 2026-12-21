@@ -41,6 +41,17 @@ export function PostCard({ post, isFull = false, actions = null, menu = null, ed
         </h2>
       )}
 
+      {/* Image posts. alt = the title, for screen readers. lazy = lists only download
+          the images you scroll to. In a list the image is a link to the post. */}
+      {post.imageUrl &&
+        (isFull ? (
+          <img className="post-card-image" src={post.imageUrl} alt={post.title} />
+        ) : (
+          <Link to={postUrl} className="post-card-image-link">
+            <img className="post-card-image" src={post.imageUrl} alt={post.title} loading="lazy" />
+          </Link>
+        ))}
+
       {editor ??
         (post.body && (
         <p className={isFull ? 'post-card-body' : 'post-card-body post-card-body-short'}>

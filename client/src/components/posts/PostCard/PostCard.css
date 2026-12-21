@@ -68,6 +68,21 @@
   overflow-wrap: anywhere;
 }
 
+/* Image posts: the whole picture, never cropped or stretched, on a light grey band. */
+.post-card-image {
+  display: block;
+  width: 100%;
+  max-height: 512px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+}
+
+/* Smaller in lists, so one tall picture doesn't fill the whole screen. */
+.post-card-image-link .post-card-image {
+  max-height: 400px;
+}
+
 /* In lists: show at most 3 lines of the body. */
 .post-card-body-short {
   display: -webkit-box;
