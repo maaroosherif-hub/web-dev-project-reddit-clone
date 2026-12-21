@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { timeAgo } from '../../../utils/timeAgo.js';
 import { linkDomain, safeHttpUrl } from '../../../utils/safeLink.js';
+import { MarkdownBody } from '../MarkdownBody/MarkdownBody.jsx';
 import './PostCard.css';
 
 // One post's box. Used in two ways:
@@ -72,12 +73,7 @@ export function PostCard({ post, isFull = false, actions = null, menu = null, ed
         </a>
       )}
 
-      {editor ??
-        (post.body && (
-        <p className={isFull ? 'post-card-body' : 'post-card-body post-card-body-short'}>
-          {post.body}
-        </p>
-      ))}
+      {editor ?? (post.body && <MarkdownBody text={post.body} isShort={!isFull} />)}
 
       <footer className="post-card-footer">
         {/* Team 3 replaces this with their VoteButtons. */}

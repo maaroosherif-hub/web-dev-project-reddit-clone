@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
 import { Input } from '../../components/ui/Input/Input.jsx';
-import { TextArea } from '../../components/ui/Input/TextArea.jsx';
 import { Button } from '../../components/ui/Button/Button.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
 import { ImagePicker } from '../../components/posts/ImagePicker/ImagePicker.jsx';
 import { createImagePost, createPost, getMyCommunities } from '../../api/api.js';
 import { useAuth } from '../../context/authContext.js';
 import { safeHttpUrl } from '../../utils/safeLink.js';
+import { MarkdownEditor } from '../../components/posts/MarkdownEditor/MarkdownEditor.jsx';
 import './CreatePostPage.css';
 
 // /submit (or /submit?community=webdev to preselect a community).
@@ -214,7 +214,7 @@ export function CreatePostPage() {
 
         {/* Link posts have no text under them, like on Reddit. */}
         {postType !== 'link' && (
-          <TextArea
+          <MarkdownEditor
             label={postType === 'image' ? 'Caption (optional)' : 'Body (optional)'}
             value={body}
             onChange={(event) => setBody(event.target.value)}
