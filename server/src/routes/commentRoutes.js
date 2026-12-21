@@ -12,7 +12,11 @@
 //   POST    /api/comments/:id/approve        a moderator (clears the AI's flag)
 // ============================================================================
 import { Router } from 'express';
-import { devAuth } from '../middleware/devAuth.js';
+// Team 2's real login: the server checks the token's signature, so nobody can
+// pretend to be someone else (the old devAuth trusted an x-user-id header).
+//   requireAuth  = must be logged in, otherwise 401 (anything that changes data)
+//   optionalAuth = guests can read too; logged in, we know whose votes and mod tools to show
+import { requireAuth, optionalAuth } from '../middleware/auth.js';
 import {
   getComments,
   getReplies,
@@ -24,24 +28,15 @@ import {
   approveComment,
 } from '../controllers/commentController.js';
 
-// TEMPORARY, like devAuth: reading works logged out, but if a user IS given
-// (x-user-id header or DEV_USER_ID), we use it to show their votes and mod tools.
-// Team 2's login will replace both.
-function optionalAuth(req, res, next) {
-  if (req.get('x-user-id') || process.env.DEV_USER_ID) return devAuth(req, res, next);
-  req.user = null;
-  next();
-}
-
 const router = Router();
 
 router.get('/posts/:postId/comments', optionalAuth, getComments);
 router.get('/comments/:id/replies', optionalAuth, getReplies);
-router.post('/posts/:postId/comments', devAuth, createComment);
-router.put('/comments/:id', devAuth, updateComment);
-router.delete('/comments/:id', devAuth, deleteComment);
-router.post('/comments/:id/vote', devAuth, voteComment);
-router.post('/comments/:id/remove', devAuth, removeComment);
-router.post('/comments/:id/approve', devAuth, approveComment);
+router.post('/posts/:postId/comments', requireAuth, createComment);
+router.put('/comments/:id', requireAuth, updateComment);
+router.delete('/comments/:id', requireAuth, deleteComment);
+router.post('/comments/:id/vote', requireAuth, voteComment);
+router.post('/comments/:id/remove', requireAuth, removeComment);
+router.post('/comments/:id/approve', requireAuth, approveComment);
 
 export default router;

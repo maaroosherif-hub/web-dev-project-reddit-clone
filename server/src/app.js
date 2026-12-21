@@ -3,11 +3,15 @@ import cors from 'cors';
 import path from 'node:path';
 import os from 'node:os';
 import communityRoutes from './routes/communityRoutes.js';
+import searchRoutes from './routes/searchRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import voteRoutes from './routes/voteRoutes.js';
 import feedRoutes from './routes/feedRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 import savedPostRoutes from './routes/savedPostRoutes.js';
+import draftRoutes from './routes/draftRoutes.js';
 
 const app = express();
 
@@ -20,15 +24,17 @@ app.get('/api/health', (req, res) => {
   res.json({ ok: true, pod: os.hostname() });
 });
 
-// Feature routes. Each feature mounts its router here.
-// Comments first: their URLs start with /api/posts/:id/comments, and the posts
-// router asks for a login on everything it receives, which would block reading comments logged out.
+// Feature routes.
 app.use('/api', commentRoutes);
 app.use('/api/communities', communityRoutes);
 app.use('/api', voteRoutes);
 app.use('/api', feedRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/saved', savedPostRoutes);
+app.use('/api/search', searchRoutes);
+app.use('/api/drafts', draftRoutes);
 
 // A simple page for trying the API in the browser while developing.
 if (process.env.NODE_ENV !== 'production') {
@@ -40,12 +46,14 @@ app.use('/api', (req, res) => {
 });
 
 app.use((err, req, res, next) => {
-  // Mongoose: a schema rule failed (required, maxlength, match...). Send the first message.
+  // Mongoose schema validation error.
   if (err.name === 'ValidationError') {
-    return res.status(400).json({ message: Object.values(err.errors)[0].message });
+    return res.status(400).json({
+      message: Object.values(err.errors)[0].message
+    });
   }
 
-  // Mongoose: an id that isn't a valid ObjectId.
+  // Invalid ObjectId.
   if (err.name === 'CastError') {
     return res.status(400).json({ message: 'Invalid id' });
   }
@@ -56,8 +64,12 @@ app.use((err, req, res, next) => {
   }
 
   const status = err.status || 500;
+
   if (status === 500) console.error(err);
-  res.status(status).json({ message: status === 500 ? 'Something went wrong' : err.message });
+
+  res.status(status).json({
+    message: status === 500 ? 'Something went wrong' : err.message
+  });
 });
 
 export default app;

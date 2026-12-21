@@ -1,0 +1,924 @@
+{
+  "info": {
+    "name": "Reddit Clone - Auth & Profiles",
+    "description": "Auth & Profiles API (Team 2, Marwan). Run the whole folder in order with the Runner: 'Sign up' makes a new user each run and saves its token, and the next requests use it. Only set baseUrl. Requests that need a login send 'Authorization: Bearer {{token}}'.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Sign up (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// A new name every run, so the collection can be run again and again.",
+              "const name = 'pm_' + String(Date.now()).slice(-8);",
+              "pm.collectionVariables.set('username', name);",
+              "pm.collectionVariables.set('usernameCaps', name.toUpperCase());",
+              "pm.collectionVariables.set('email', name + '@example.com');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "const { token, user } = pm.response.json();",
+              "pm.test('gives a token', () => pm.expect(token).to.be.a('string'));",
+              "pm.test('no password hash, no _id', () => { pm.expect(user).to.not.have.property('passwordHash'); pm.expect(user).to.not.have.property('_id'); pm.expect(user.id).to.be.a('string'); });",
+              "pm.test('username saved in lowercase', () => pm.expect(user.username).to.eql(pm.collectionVariables.get('username')));",
+              "pm.collectionVariables.set('token', token);",
+              "pm.collectionVariables.set('userId', user.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/signup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{usernameCaps}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        },
+        "description": "Creates an account and logs it in. The username is sent in CAPITALS to check that it is saved in lowercase."
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/signup"
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"user\": {\n    \"id\": \"6b2200000000000000000001\",\n    \"username\": \"pm_12345678\",\n    \"email\": \"pm_12345678@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T10:00:00.000Z\",\n    \"updatedAt\": \"2026-12-21T10:00:00.000Z\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Sign up with a taken username (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 409', () => pm.response.to.have.status(409));",
+              "pm.test('says the username is taken', () => pm.expect(pm.response.json().message).to.eql('That username is taken'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/signup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"other_{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "409 Conflict",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/signup"
+          },
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"That username is taken\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Sign up with a weak password (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('explains the rule', () => pm.expect(pm.response.json().message).to.eql('Password must contain a number'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/signup",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"weak_{{username}}\",\n  \"email\": \"weak_{{email}}\",\n  \"password\": \"onlyletters\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/signup"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Password must contain a number\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Username available? taken (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('not available', () => pm.expect(pm.response.json()).to.eql({ available: false, message: 'That username is taken' }));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/username-available?username={{username}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/username-available?username={{username}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"available\": false,\n  \"message\": \"That username is taken\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Username available? free (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('available', () => pm.expect(pm.response.json().available).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/username-available?username=free_{{username}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/username-available?username=free_{{username}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"available\": true,\n  \"message\": \"\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Log in with username (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const { token, user } = pm.response.json();",
+              "pm.test('no password hash, no _id', () => { pm.expect(user).to.not.have.property('passwordHash'); pm.expect(user).to.not.have.property('_id'); pm.expect(user.id).to.be.a('string'); });",
+              "pm.collectionVariables.set('token', token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"emailOrUsername\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"user\": {\n    \"id\": \"6b2200000000000000000001\",\n    \"username\": \"pm_12345678\",\n    \"email\": \"pm_12345678@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T10:00:00.000Z\",\n    \"updatedAt\": \"2026-12-21T10:00:00.000Z\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Log in with email in capitals (200)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set('emailCaps', pm.collectionVariables.get('email').toUpperCase());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"emailOrUsername\": \"{{emailCaps}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Log in with a wrong password (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 401', () => pm.response.to.have.status(401));",
+              "pm.test('same message as an unknown user', () => pm.expect(pm.response.json().message).to.eql('Invalid username or password'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"emailOrUsername\": \"{{username}}\",\n  \"password\": \"wrongpass1\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Invalid username or password\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Who am I (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const { user } = pm.response.json();",
+              "pm.test('no password hash, no _id', () => { pm.expect(user).to.not.have.property('passwordHash'); pm.expect(user).to.not.have.property('_id'); pm.expect(user.id).to.be.a('string'); });",
+              "pm.test('it is me, with my email', () => { pm.expect(user.id).to.eql(pm.collectionVariables.get('userId')); pm.expect(user.email).to.eql(pm.collectionVariables.get('email')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/me"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"user\": {\n    \"id\": \"6b2200000000000000000001\",\n    \"username\": \"pm_12345678\",\n    \"email\": \"pm_12345678@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T10:00:00.000Z\",\n    \"updatedAt\": \"2026-12-21T10:00:00.000Z\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Who am I without a token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 401', () => pm.response.to.have.status(401));",
+              "pm.test('asks to log in', () => pm.expect(pm.response.json().message).to.eql('You need to log in'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/auth/me"
+      }
+    },
+    {
+      "name": "Who am I with a broken token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 401', () => pm.response.to.have.status(401));",
+              "pm.test('session expired message', () => pm.expect(pm.response.json().message).to.eql('Your session has expired. Please log in again.'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}broken"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/me"
+      }
+    },
+    {
+      "name": "Public profile (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const profile = pm.response.json();",
+              "pm.test('public fields only', () => { pm.expect(profile).to.not.have.property('email'); pm.expect(profile).to.not.have.property('passwordHash'); });",
+              "pm.test('counts are numbers', () => { pm.expect(profile.postCount).to.be.a('number'); pm.expect(profile.commentCount).to.be.a('number'); });",
+              "pm.test('isMe is true with my token', () => pm.expect(profile.isMe).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/{{usernameCaps}}",
+        "description": "Works without a token too (then isMe is false). The name in capitals still finds the user."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/{{usernameCaps}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b2200000000000000000001\",\n  \"username\": \"pm_12345678\",\n  \"displayName\": \"\",\n  \"bio\": \"\",\n  \"avatarUrl\": \"\",\n  \"createdAt\": \"2026-12-21T10:00:00.000Z\",\n  \"postCount\": 0,\n  \"commentCount\": 0,\n  \"isMe\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "Profile of nobody (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/nobody_{{username}}"
+      },
+      "response": [
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/nobody_{{username}}"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"User not found\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "User's posts (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('list shape', () => { pm.expect(body.posts).to.be.an('array'); pm.expect(body.page).to.eql(1); pm.expect(body.hasMore).to.be.a('boolean'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/{{username}}/posts?page=1"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/{{username}}/posts?page=1"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"posts\": [],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "User's comments (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('list shape', () => { pm.expect(body.comments).to.be.an('array'); pm.expect(body.hasMore).to.be.a('boolean'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/{{username}}/comments?page=1"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/{{username}}/comments?page=1"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"comments\": [\n    {\n      \"id\": \"6b2300000000000000000001\",\n      \"body\": \"Nice post!\",\n      \"score\": 3,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T10:05:00.000Z\",\n      \"post\": {\n        \"id\": \"6b1100000000000000000001\",\n        \"title\": \"Hello\",\n        \"communityName\": \"webdev\"\n      }\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "Edit my profile (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const { user } = pm.response.json();",
+              "pm.test('changes saved', () => { pm.expect(user.displayName).to.eql('Postman Tester'); pm.expect(user.bio).to.eql('Hello from Postman'); });",
+              "pm.test('username and email can NOT be changed here', () => { pm.expect(user.username).to.eql(pm.collectionVariables.get('username')); pm.expect(user.email).to.eql(pm.collectionVariables.get('email')); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"displayName\": \"Postman Tester\",\n  \"bio\": \"Hello from Postman\",\n  \"avatarUrl\": \"\",\n  \"username\": \"hacker\",\n  \"email\": \"hacker@example.com\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/me"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"user\": {\n    \"id\": \"6b2200000000000000000001\",\n    \"username\": \"pm_12345678\",\n    \"email\": \"pm_12345678@example.com\",\n    \"displayName\": \"Postman Tester\",\n    \"bio\": \"Hello from Postman\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T10:00:00.000Z\",\n    \"updatedAt\": \"2026-12-21T10:00:00.000Z\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Edit profile with a bad picture link (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"avatarUrl\": \"javascript:alert(1)\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/me"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"The picture link must start with http:// or https://\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Change password, wrong current (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('says it is wrong', () => pm.expect(pm.response.json().message).to.eql('Your current password is wrong'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/me/password",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"currentPassword\": \"wrongpass1\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Change password (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/users/me/password",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/me/password"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Password changed\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Log in with the new password (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"emailOrUsername\": \"{{username}}\",\n  \"password\": \"{{newPassword}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Too many wrong passwords (429)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Sends 5 wrong passwords first (for a made-up name, so your test user isn't blocked).",
+              "// This request is then the 6th try, which should be blocked.",
+              "const name = 'limit_' + String(Date.now()).slice(-8);",
+              "pm.collectionVariables.set('limitName', name);",
+              "const send = (left) => { if (left === 0) return; pm.sendRequest({ url: pm.variables.get('baseUrl') + '/api/auth/login', method: 'POST',",
+              "  header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: JSON.stringify({ emailOrUsername: name, password: 'wrongpass1' }) } }, () => send(left - 1)); };",
+              "send(5);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 429', () => pm.response.to.have.status(429));",
+              "pm.test('says when to try again', () => pm.expect(pm.response.json().message).to.match(/^Too many attempts\\. Try again in \\d+ minutes?\\.$/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"emailOrUsername\": \"{{limitName}}\",\n  \"password\": \"wrongpass1\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "429 Too Many Requests",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "status": "Too Many Requests",
+          "code": 429,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Too many attempts. Try again in 15 minutes.\"\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "password",
+      "value": "password1"
+    },
+    {
+      "key": "newPassword",
+      "value": "newpass12"
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "usernameCaps",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "emailCaps",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "limitName",
+      "value": ""
+    }
+  ]
+}

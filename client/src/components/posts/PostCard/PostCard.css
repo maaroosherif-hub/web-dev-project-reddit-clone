@@ -40,6 +40,11 @@
   font-style: italic;
 }
 
+/* The ⋯ menu sits at the far right of the top row. */
+.post-card-menu {
+  margin-left: auto;
+}
+
 .post-card-title {
   margin: 0;
   font-size: var(--font-size-lg);
@@ -56,20 +61,50 @@
   text-decoration: none;
 }
 
-.post-card-body {
-  margin: 0;
-  line-height: 1.5;
-  white-space: pre-wrap; /* keep the line breaks the author typed */
-  overflow-wrap: anywhere;
+/* Image posts: the whole picture, never cropped or stretched, on a light grey band. */
+.post-card-image {
+  display: block;
+  width: 100%;
+  max-height: 512px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
 }
 
-/* In lists: show at most 3 lines of the body. */
-.post-card-body-short {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+/* Smaller in lists, so one tall picture doesn't fill the whole screen. */
+.post-card-image-link .post-card-image {
+  max-height: 400px;
+}
+
+/* Link posts: a box with the site's name and the (shortened) address. */
+.post-card-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0; /* lets the long address shrink instead of widening the card */
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-link);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+
+.post-card-link:hover {
+  border-color: var(--color-text-secondary);
+}
+
+.post-card-link-domain {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.post-card-link-url {
   overflow: hidden;
   color: var(--color-text-secondary);
+  text-overflow: ellipsis; /* a long address ends with "..." on one line */
+  white-space: nowrap;
 }
 
 .post-card-footer {

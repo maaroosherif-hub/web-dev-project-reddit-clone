@@ -1,0 +1,1312 @@
+{
+  "info": {
+    "name": "Reddit Clone - Comments",
+    "description": "Comments API (Baher). Run the whole collection in order with the Runner. '0. Setup' signs up three new test users (A = moderator, B = normal user, C = gets banned), a test community and a test post every run, so only baseUrl needs setting. Requests that need a login send 'Authorization: Bearer {{tokenX}}'. Covers reading, creating, replies, votes, load more, edit, delete, moderator remove and approve, bans and closed posts. Note: the run leaves its test users, community and post in the database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Setup (run first)",
+      "item": [
+        {
+          "name": "Sign up user A, the moderator (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// A new test user every run, so the collection can be run again and again.",
+                  "// The password is random and only kept in this run's variables.",
+                  "const name = 'pm_ca_' + Date.now().toString(36).slice(-6) + Math.floor(Math.random() * 1000);",
+                  "pm.collectionVariables.set('usernameA', name);",
+                  "pm.collectionVariables.set('passwordA', 'Pm9!' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const { token, user } = pm.response.json();",
+                  "pm.collectionVariables.set('tokenA', token);",
+                  "pm.collectionVariables.set('userIdA', user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{usernameA}}\",\n  \"email\": \"{{usernameA}}@example.com\",\n  \"password\": \"{{passwordA}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sign up user B, a normal user (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// A new test user every run, so the collection can be run again and again.",
+                  "// The password is random and only kept in this run's variables.",
+                  "const name = 'pm_cb_' + Date.now().toString(36).slice(-6) + Math.floor(Math.random() * 1000);",
+                  "pm.collectionVariables.set('usernameB', name);",
+                  "pm.collectionVariables.set('passwordB', 'Pm9!' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const { token, user } = pm.response.json();",
+                  "pm.collectionVariables.set('tokenB', token);",
+                  "pm.collectionVariables.set('userIdB', user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{usernameB}}\",\n  \"email\": \"{{usernameB}}@example.com\",\n  \"password\": \"{{passwordB}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sign up user C, will be banned (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// A new test user every run, so the collection can be run again and again.",
+                  "// The password is random and only kept in this run's variables.",
+                  "const name = 'pm_cc_' + Date.now().toString(36).slice(-6) + Math.floor(Math.random() * 1000);",
+                  "pm.collectionVariables.set('usernameC', name);",
+                  "pm.collectionVariables.set('passwordC', 'Pm9!' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const { token, user } = pm.response.json();",
+                  "pm.collectionVariables.set('tokenC', token);",
+                  "pm.collectionVariables.set('userIdC', user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{usernameC}}\",\n  \"email\": \"{{usernameC}}@example.com\",\n  \"password\": \"{{passwordC}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "A creates the test community, A is its moderator (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('community', 'pmcomments' + Date.now().toString(36).slice(-6));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{userIdA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{community}}\",\n  \"description\": \"Made by the Comments Postman collection\"\n}"
+            }
+          }
+        },
+        {
+          "name": "A creates the test post (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('postId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Postman comments test\",\n  \"body\": \"Comment on me\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Read (guests allowed)",
+      "item": [
+        {
+          "name": "List comments as a guest (200, empty)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('an empty list', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments"
+          }
+        },
+        {
+          "name": "Unknown sort (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"sort must be \\\"best\\\" or \\\"new\\\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments?sort=top"
+          }
+        },
+        {
+          "name": "Post that doesn't exist (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"Post not found\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/posts/64b000000000000000000099/comments"
+          }
+        },
+        {
+          "name": "Invalid post id (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"Invalid id\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/posts/not-an-id/comments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Create",
+      "item": [
+        {
+          "name": "Comment as a guest, no token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"hi\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Fake x-user-id header, no token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{userIdB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"hi\"\n}"
+            },
+            "description": "Security check: the old devAuth trusted this header, so anyone could act as anyone. Comments now need a real signed token."
+          }
+        },
+        {
+          "name": "Empty comment (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"Comment cannot be empty\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"   \"\n}"
+            }
+          }
+        },
+        {
+          "name": "B comments (201, starts with B's own upvote)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.test('returns id, not _id', () => { pm.expect(c.id).to.be.a('string'); pm.expect(c).to.not.have.property('_id'); });",
+                  "pm.test('trimmed, top level', () => { pm.expect(c.body).to.eql('Great post!'); pm.expect(c.depth).to.eql(0); pm.expect(c.parentId).to.eql(null); });",
+                  "pm.test('author is B, with username', () => pm.expect(c.author.username).to.eql(pm.collectionVariables.get('usernameB')));",
+                  "pm.test('1 upvote, my vote is up', () => { pm.expect(c.upvotes).to.eql(1); pm.expect(c.myVote).to.eql(1); });",
+                  "pm.collectionVariables.set('commentId', c.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"  Great post!  \"\n}"
+            }
+          }
+        },
+        {
+          "name": "A replies to B (201, depth 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.test('reply to B, depth 1', () => { pm.expect(c.parentId).to.eql(pm.collectionVariables.get('commentId')); pm.expect(c.depth).to.eql(1); });",
+                  "pm.collectionVariables.set('replyId', c.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Thanks!\",\n  \"parentId\": \"{{commentId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reply to a comment that doesn't exist (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"Parent comment not found\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"hi\",\n  \"parentId\": \"64b000000000000000000099\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Post's commentCount went up (200, 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('commentCount is 2', () => pm.expect(pm.response.json().commentCount).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Vote",
+      "item": [
+        {
+          "name": "Vote as a guest (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/vote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Vote with a wrong value (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"value must be 1, 0 or -1\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/vote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "A downvotes B's comment (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test('1 up, 1 down, my vote is down', () => { pm.expect(c.upvotes).to.eql(1); pm.expect(c.downvotes).to.eql(1); pm.expect(c.myVote).to.eql(-1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/vote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": -1\n}"
+            }
+          }
+        },
+        {
+          "name": "A changes it to an upvote (200, one vote per person)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test('2 up, 0 down', () => { pm.expect(c.upvotes).to.eql(2); pm.expect(c.downvotes).to.eql(0); pm.expect(c.myVote).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/vote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "A takes the vote back (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('back to 1 up, no vote from A', () => { pm.expect(pm.response.json().upvotes).to.eql(1); pm.expect(pm.response.json().myVote).to.eql(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/vote",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 0\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Read as a user",
+      "item": [
+        {
+          "name": "List as B (200, best, with my votes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test('2 comments in a flat list', () => pm.expect(list.length).to.eql(2));",
+                  "const mine = list.find((c) => c.id === pm.collectionVariables.get('commentId'));",
+                  "pm.test('B sees their own upvote', () => pm.expect(mine.myVote).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments?sort=best"
+          }
+        },
+        {
+          "name": "List newest first (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test('2 comments, each reply right after its parent', () => { pm.expect(list.map((c) => c.id)).to.eql([pm.collectionVariables.get('commentId'), pm.collectionVariables.get('replyId')]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments?sort=new"
+          }
+        },
+        {
+          "name": "Load more replies under B's comment (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('only the reply', () => { const list = pm.response.json(); pm.expect(list.length).to.eql(1); pm.expect(list[0].id).to.eql(pm.collectionVariables.get('replyId')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/replies"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Edit and delete",
+      "item": [
+        {
+          "name": "A edits B's comment (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"You can only edit your own comments\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"hacked\"\n}"
+            }
+          }
+        },
+        {
+          "name": "B edits with empty text (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"Comment cannot be empty\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "B edits their comment (200, isEdited)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('new text, marked edited', () => { pm.expect(pm.response.json().body).to.eql('Great post! (edited)'); pm.expect(pm.response.json().isEdited).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Great post! (edited)\"\n}"
+            }
+          }
+        },
+        {
+          "name": "B deletes A's reply (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"You can only delete your own comments\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{replyId}}"
+          }
+        },
+        {
+          "name": "A deletes their reply (200, author hidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('[deleted]: no author', () => { pm.expect(pm.response.json().isDeleted).to.eql(true); pm.expect(pm.response.json().author).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{replyId}}",
+            "description": "Soft delete, like Reddit: the comment stays so its replies keep their place, but the author is hidden."
+          }
+        },
+        {
+          "name": "Reply to the deleted comment (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"You cannot reply to this comment\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"hi\",\n  \"parentId\": \"{{replyId}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Moderators",
+      "item": [
+        {
+          "name": "B tries to remove a comment (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"Only moderators can remove comments\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/remove"
+          }
+        },
+        {
+          "name": "B tries to approve a comment (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"Only moderators can approve comments\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/approve"
+          }
+        },
+        {
+          "name": "A (moderator) approves B's comment (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('not flagged', () => pm.expect(pm.response.json().isFlagged).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/approve",
+            "description": "Approve clears the AI moderation flag. The flag is only ever sent to moderators."
+          }
+        },
+        {
+          "name": "A (moderator) removes B's comment (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('isRemoved', () => pm.expect(pm.response.json().isRemoved).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}/remove"
+          }
+        },
+        {
+          "name": "B edits the removed comment (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"This comment can no longer be edited\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/comments/{{commentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"back\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Banned users",
+      "item": [
+        {
+          "name": "A bans C from the community (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{userIdA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/bans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userIdC}}\",\n  \"reason\": \"Postman test\"\n}"
+            }
+          }
+        },
+        {
+          "name": "C comments while banned (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"You are banned from this community\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenC}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"let me in\"\n}"
+            }
+          }
+        },
+        {
+          "name": "C can still read (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenC}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Closed post",
+      "item": [
+        {
+          "name": "A deletes the post (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenA}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}"
+          }
+        },
+        {
+          "name": "Comment on the deleted post (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"This post no longer accepts comments\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenB}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"too late\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Its comments can still be read (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('still 2 comments', () => pm.expect(pm.response.json().length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/posts/{{postId}}/comments"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "community",
+      "value": ""
+    },
+    {
+      "key": "postId",
+      "value": ""
+    },
+    {
+      "key": "commentId",
+      "value": ""
+    },
+    {
+      "key": "replyId",
+      "value": ""
+    },
+    {
+      "key": "usernameA",
+      "value": ""
+    },
+    {
+      "key": "passwordA",
+      "value": ""
+    },
+    {
+      "key": "tokenA",
+      "value": ""
+    },
+    {
+      "key": "userIdA",
+      "value": ""
+    },
+    {
+      "key": "usernameB",
+      "value": ""
+    },
+    {
+      "key": "passwordB",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "userIdB",
+      "value": ""
+    },
+    {
+      "key": "usernameC",
+      "value": ""
+    },
+    {
+      "key": "passwordC",
+      "value": ""
+    },
+    {
+      "key": "tokenC",
+      "value": ""
+    },
+    {
+      "key": "userIdC",
+      "value": ""
+    }
+  ]
+}

@@ -7,3 +7,10 @@
   flex: 1; /* the page takes all the space next to the sidebar */
   min-width: 0;
 }
+
+/* Shown instead of the page while the login is checked (Team 2). */
+.app-loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4);
+}

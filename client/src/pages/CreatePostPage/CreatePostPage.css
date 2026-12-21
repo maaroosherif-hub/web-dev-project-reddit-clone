@@ -32,10 +32,48 @@
   font-size: var(--font-size-md);
 }
 
+.create-post-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-secondary);
+  font-size: var(--font-size-sm);
+}
+
 .create-post-actions {
   display: flex;
+  flex-wrap: wrap; /* three buttons may not fit on a phone */
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+.create-post-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.create-post-tab {
+  flex: 1; /* the tabs share the width equally */
+  padding: var(--space-3);
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-post-tab:hover {
+  background: var(--color-bg-secondary);
+}
+
+.create-post-tab-active {
+  border-bottom-color: var(--color-brand);
+  color: var(--color-text);
 }
 
 @media (max-width: 767px) {
@@ -46,4 +84,18 @@
   .create-post-select {
     max-width: none; /* full width on phones */
   }
+}
+
+/* Drafts (slice 6) */
+.create-post-draft-label {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+/* Pushes the buttons to the right, with "Draft saved" before them. */
+.create-post-draft-saved {
+  margin-right: auto;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
 }

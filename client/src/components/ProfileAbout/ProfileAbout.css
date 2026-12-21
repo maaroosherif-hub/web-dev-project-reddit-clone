@@ -1,0 +1,41 @@
+.profile-about {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+  overflow-wrap: anywhere;
+}
+
+.profile-about-heading {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.profile-about-bio {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-secondary);
+  white-space: pre-wrap; /* keep the line breaks the user typed */
+}
+
+/* The three numbers side by side: value on top, name under it. */
+.profile-about-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.profile-about-stats dt {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.profile-about-stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* <dt> comes first in the HTML (that's the rule), but the value should show on top. */
+.profile-about-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+}
