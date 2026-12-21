@@ -1,28 +1,40 @@
 import { useEffect, useState } from 'react';
-import { NavLink } from 'react-router';
+import { NavLink, useNavigate } from 'react-router';
 import { getMyCommunities } from '../../api/api.js';
+import { CreateCommunityModal } from '../CreateCommunityModal/CreateCommunityModal.jsx';
+import { Avatar } from '../ui/Avatar/Avatar.jsx';
 import './LeftSidebar.css';
 
 // The menu on the left.
 // Tablet/desktop: always visible. Phone: a drawer that slides in when isOpen.
 // isOpen / onClose come from App (the drawer state lives there).
-export function LeftSidebar({ isOpen, onClose }) {
+// communitiesVersion changes when the joined list is out of date.
+export function LeftSidebar({ isOpen, onClose, communitiesVersion, onCommunityCreated }) {
   // The communities the user joined: [{ id, name, iconUrl }], from the server.
   const [communities, setCommunities] = useState([]);
   const [error, setError] = useState('');
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const navigate = useNavigate();
 
-  // Load the joined communities ONCE, after the sidebar first appears
-  // (the empty [] at the end means "run once").
+  // Load the joined communities when the sidebar first appears, and again
+  // every time communitiesVersion changes (create, join, leave).
   useEffect(() => {
     async function load() {
       try {
         setCommunities(await getMyCommunities());
+        setError('');
       } catch (err) {
         setError(err.message); // e.g. server off → show a message, don't crash
       }
     }
     load();
-  }, []);
+  }, [communitiesVersion]);
+
+  function handleCreated(community) {
+    setIsCreateOpen(false);
+    onCommunityCreated();
+    navigate(`/r/${community.name}`);
+  }
 
   // Esc closes the drawer (cleanup removes the listener, like the Modal).
   useEffect(() => {
@@ -53,10 +65,23 @@ export function LeftSidebar({ isOpen, onClose }) {
           <NavLink to="/submit" className={linkClass} onClick={onClose}>
             Create Post
           </NavLink>
+          <NavLink to="/saved" className={linkClass} onClick={onClose}>
+            Saved
+          </NavLink>
         </nav>
 
         <div className="left-sidebar-section">
           <h2 className="left-sidebar-heading">Communities</h2>
+          <button
+            type="button"
+            className="left-sidebar-link left-sidebar-button"
+            onClick={() => {
+              onClose(); // on phones the drawer would cover the form
+              setIsCreateOpen(true);
+            }}
+          >
+            + Create Community
+          </button>
           {error ? (
             <p className="left-sidebar-empty">Couldn't load communities: {error}</p>
           ) : communities.length === 0 ? (
@@ -69,12 +94,16 @@ export function LeftSidebar({ isOpen, onClose }) {
                 className={linkClass}
                 onClick={onClose}
               >
+                <Avatar src={community.iconUrl} name={community.name} size={24} />
                 r/{community.name}
               </NavLink>
             ))
           )}
         </div>
       </aside>
+
+      {/* Outside the aside: its slide animation would trap the modal inside the drawer. */}
+      {isCreateOpen && <CreateCommunityModal onClose={() => setIsCreateOpen(false)} onCreated={handleCreated} />}
     </>
   );
 }

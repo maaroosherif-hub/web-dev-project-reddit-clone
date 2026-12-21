@@ -1,0 +1,36 @@
+.profile-page-tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+  overflow-x: auto; /* on a tiny screen the tabs scroll instead of overflowing */
+}
+
+.profile-page-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.profile-page-tab:hover {
+  background: var(--color-bg-secondary);
+}
+
+.profile-page-tab-active {
+  background: var(--color-bg-hover);
+}
+
+.profile-page-message {
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.profile-page-error {
+  margin: 0 0 var(--space-2);
+  color: var(--color-danger);
+}

@@ -5,3 +5,20 @@
 .post-page-comments {
   margin-top: var(--space-4);
 }
+
+.post-page-confirm-text {
+  margin: 0 0 var(--space-3);
+  line-height: 1.5;
+}
+
+.post-page-confirm-error {
+  margin: 0 0 var(--space-3);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.post-page-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

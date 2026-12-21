@@ -1,0 +1,17 @@
+.profile-comments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.profile-comments-message {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.profile-comments-error {
+  margin: 0 0 var(--space-2);
+  color: var(--color-danger);
+}

@@ -1,0 +1,10 @@
+# Never copied into the image:
+# node_modules is installed fresh inside the image (npm ci), and Mac builds can't run on Linux anyway.
+node_modules
+# .env holds the database password. It is given when the container starts, never baked in.
+.env
+.env.*
+# Not needed to run the server.
+postman
+README.md
+.DS_Store

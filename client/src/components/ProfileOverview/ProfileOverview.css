@@ -1,0 +1,26 @@
+.profile-overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.profile-overview-message {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.profile-overview-error {
+  margin: 0 0 var(--space-2);
+  color: var(--color-danger);
+}
+
+.profile-overview-more {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-2);
+  font-weight: 600;
+}

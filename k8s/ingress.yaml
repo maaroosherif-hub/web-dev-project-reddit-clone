@@ -1,0 +1,27 @@
+# The front door of the cluster. One address (http://localhost:8081) for everything:
+#   /api/...  → the server Service
+#   anything else → the website Service
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: reddit
+  namespace: reddit
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: server
+                port:
+                  number: 5000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: client
+                port:
+                  number: 80

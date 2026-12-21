@@ -6,6 +6,7 @@ import { TextArea } from '../../components/ui/Input/TextArea.jsx';
 import { Button } from '../../components/ui/Button/Button.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
 import { createPost, getMyCommunities } from '../../api/api.js';
+import { useAuth } from '../../context/authContext.js';
 import './CreatePostPage.css';
 
 // /submit (or /submit?community=webdev to preselect a community).
@@ -13,6 +14,7 @@ import './CreatePostPage.css';
 export function CreatePostPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { user, openAuthModal } = useAuth(); // null = nobody is logged in
 
   // The communities the user can post in (the ones they joined).
   const [communities, setCommunities] = useState([]);
@@ -28,7 +30,9 @@ export function CreatePostPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Load the joined communities once, and preselect ?community=... if it's one of them.
+  // Only when someone is logged in: a guest has no communities to post in.
   useEffect(() => {
+    if (!user) return; // the page shows "Log in to post" instead (below)
     async function load() {
       try {
         const mine = await getMyCommunities();
@@ -43,7 +47,7 @@ export function CreatePostPage() {
       }
     }
     load();
-  }, [searchParams]);
+  }, [searchParams, user]);
 
   async function handleSubmit(event) {
     event.preventDefault(); // a form would normally reload the page
@@ -64,6 +68,18 @@ export function CreatePostPage() {
       setError(err.message); // the server's message, e.g. "You are banned from this community"
       setIsSubmitting(false);
     }
+  }
+
+  // A guest sees a Log In button instead of a form that would fail with 401.
+  // After logging in, the page reloads by itself (Team 2's key in App.jsx).
+  if (!user) {
+    return (
+      <PageLayout>
+        <h1>Create a post</h1>
+        <p>Log in to post.</p>
+        <Button onClick={() => openAuthModal('login')}>Log In</Button>
+      </PageLayout>
+    );
   }
 
   if (isLoading) {
