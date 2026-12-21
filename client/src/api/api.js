@@ -4,8 +4,9 @@
 // Empty ("") = same address as the website: the Docker build uses that, and nginx passes /api on to the server.
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
 
-// TEMPORARY until Team 2's login exists: Taher's devAuth reads this header.
-// Empty = the server uses DEV_USER_ID from server/.env.
+// TEMPORARY until every route uses Team 2's requireAuth: Taher's devAuth reads this header.
+// Empty = the server uses DEV_USER_ID from server/.env. When you're logged in,
+// request() sends your real id instead (see below).
 export function getDevUserId() {
   return localStorage.getItem('devUserId') || '';
 }
@@ -15,11 +16,43 @@ export function setDevUserId(id) {
   else localStorage.removeItem('devUserId');
 }
 
+// ---- Login token (Team 2) ----
+// After you log in, the server gives a token (a long signed string). It's kept in
+// localStorage, so you stay logged in after closing the tab, and sent with every request.
+const TOKEN_KEY = 'token';
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY) || '';
+}
+
+export function setToken(token) {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+// A token has 3 parts: header.payload.signature. The payload is only base64 text,
+// so the browser can READ it: { id, username, iat, exp } (exp = when it stops working,
+// in seconds). Only the server can check that it's real, so the browser never
+// trusts it for anything important.
+export function readToken(token) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(payload));
+  } catch {
+    return null; // no token, or not a token
+  }
+}
+
 // Sends one request to the server:
 // adds the headers, turns the answer into data, and throws an Error with the
 // server's message if something went wrong (so pages can use try/catch).
+// The Error also has .status (e.g. 404), so a page can tell "not found" apart.
 async function request(path, options = {}) {
-  const devUserId = getDevUserId();
+  const token = getToken();
+  // Routes that still use devAuth learn who you are from the x-user-id header.
+  // Logged in → we send YOUR id there too, so everything you do is done as you.
+  // Logged out → the Dev user bar's choice, like before.
+  const userId = readToken(token)?.id || getDevUserId();
   // File uploads (FormData) must let the browser set Content-Type itself.
   const isFormData = options.body instanceof FormData;
 
@@ -27,7 +60,8 @@ async function request(path, options = {}) {
     ...options,
     headers: {
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(devUserId ? { 'x-user-id': devUserId } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(userId ? { 'x-user-id': userId } : {}),
       ...options.headers,
     },
   });
@@ -36,7 +70,16 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(data?.message || `Request failed (${response.status})`);
+    // 401 while we HAVE a token = the server doesn't accept it any more (it expired,
+    // or the account is gone). Forget it, and tell the app (AuthProvider listens) to log out.
+    // getToken() === token: skip it if you logged in again while this request was running.
+    if (response.status === 401 && token && getToken() === token) {
+      setToken('');
+      window.dispatchEvent(new Event('auth:expired'));
+    }
+    const error = new Error(data?.message || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
   return data;
 }
@@ -180,4 +223,57 @@ export function removeComment(commentId) {
 // Moderators only: the AI's flag was wrong, keep the comment.
 export function approveComment(commentId) {
   return request(`/api/comments/${commentId}/approve`, { method: 'POST' });
+}
+
+// ---- Auth & profiles (Team 2: Marwan) ----
+// Your own user: { id, username, email, displayName, bio, avatarUrl, createdAt, updatedAt }
+// (only YOUR user has email; other people's profiles never show it)
+
+// Sign up and log in both answer { token, user }. AuthProvider saves the token.
+export function signup(username, email, password) {
+  return request('/api/auth/signup', { method: 'POST', body: JSON.stringify({ username, email, password }) });
+}
+
+export function login(emailOrUsername, password) {
+  return request('/api/auth/login', { method: 'POST', body: JSON.stringify({ emailOrUsername, password }) });
+}
+
+// Who does the saved token belong to? → { user }. Used when the page loads.
+export function getMe() {
+  return request('/api/auth/me');
+}
+
+// → { available, message }. The sign-up form asks while you type.
+export function checkUsername(username) {
+  return request(`/api/auth/username-available?username=${encodeURIComponent(username)}`);
+}
+
+// Anyone's public profile:
+// { id, username, displayName, bio, avatarUrl, createdAt, postCount, commentCount, isMe }
+export function getProfile(username) {
+  return request(`/api/users/${encodeURIComponent(username)}`);
+}
+
+// A user's posts, newest first: { posts, page, hasMore } (10 per page, same post shape as PostCard)
+export function getUserPosts(username, page = 1) {
+  return request(`/api/users/${encodeURIComponent(username)}/posts?page=${page}`);
+}
+
+// A user's comments, newest first: { comments, page, hasMore }
+// comment: { id, body, score, isEdited, createdAt, post: { id, title, communityName } }
+export function getUserComments(username, page = 1) {
+  return request(`/api/users/${encodeURIComponent(username)}/comments?page=${page}`);
+}
+
+// changes: { displayName?, bio?, avatarUrl? } → { user }
+export function updateMyProfile(changes) {
+  return request('/api/users/me', { method: 'PATCH', body: JSON.stringify(changes) });
+}
+
+// → { message: 'Password changed' }
+export function changePassword(currentPassword, newPassword) {
+  return request('/api/users/me/password', {
+    method: 'PATCH',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
 }

@@ -5,6 +5,8 @@ import os from 'node:os';
 import communityRoutes from './routes/communityRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import userRoutes from './routes/userRoutes.js';
 import savedPostRoutes from './routes/savedPostRoutes.js';
 
 const app = express();
@@ -23,6 +25,8 @@ app.get('/api/health', (req, res) => {
 // router asks for a login on everything it receives, which would block reading comments logged out.
 app.use('/api', commentRoutes);
 app.use('/api/communities', communityRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/saved', savedPostRoutes);
 
