@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TextArea } from '../../ui/Input/TextArea.jsx';
+import { MarkdownEditor } from '../MarkdownEditor/MarkdownEditor.jsx';
 import { Button } from '../../ui/Button/Button.jsx';
 import { updatePost } from '../../../api/api.js';
 import './PostEditForm.css';
@@ -27,7 +27,7 @@ export function PostEditForm({ post, onSaved, onCancel }) {
 
   return (
     <form className="post-edit-form" onSubmit={handleSubmit}>
-      <TextArea
+      <MarkdownEditor
         label="Edit your post"
         value={body}
         onChange={(event) => setBody(event.target.value)}
