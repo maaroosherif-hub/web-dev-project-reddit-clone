@@ -3,7 +3,8 @@ import {
     searchSuggestions,
     searchCommunities,
     searchPosts,
-    searchUsers
+    searchUsers,
+    searchMedia
 } from '../controllers/searchController.js';
 
 const router = express.Router();
@@ -12,5 +13,6 @@ router.get('/suggestions', searchSuggestions);
 router.get('/communities', searchCommunities);
 router.get('/posts', searchPosts);
 router.get('/users', searchUsers);
+router.get('/media', searchMedia);
 
 export default router;
