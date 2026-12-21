@@ -1,0 +1,17 @@
+.community-page-about {
+  display: none; /* desktop uses the right column */
+  margin-bottom: var(--space-4);
+}
+
+.community-page-about summary {
+  padding: var(--space-3) var(--space-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Same width where PageLayout hides the right column. */
+@media (max-width: 1199px) {
+  .community-page-about {
+    display: block;
+  }
+}

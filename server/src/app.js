@@ -1,17 +1,22 @@
 import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
+import os from 'node:os';
 import communityRoutes from './routes/communityRoutes.js';
+import postRoutes from './routes/postRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
-import voteRoutes from './routes/voteRoutes.js'
+import voteRoutes from './routes/voteRoutes.js';
+import savedPostRoutes from './routes/savedPostRoutes.js';
 
 const app = express();
 
 app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use(express.json());
 
+// pod = the name of the machine (or container) that answered.
+// With several copies running, it shows which copy got the request.
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, pod: os.hostname() });
 });
 
 // Feature routes. Each feature mounts its router here.
@@ -19,8 +24,9 @@ app.get('/api/health', (req, res) => {
 // router asks for a login on everything it receives, which would block reading comments logged out.
 app.use('/api', commentRoutes);
 app.use('/api/communities', communityRoutes);
-//youssef
 app.use('/api', voteRoutes);
+app.use('/api/posts', postRoutes);
+app.use('/api/saved', savedPostRoutes);
 
 // A simple page for trying the API in the browser while developing.
 if (process.env.NODE_ENV !== 'production') {

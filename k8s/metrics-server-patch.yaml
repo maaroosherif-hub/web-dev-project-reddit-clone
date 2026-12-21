@@ -1,0 +1,14 @@
+# kind's nodes use self-signed certificates, so metrics-server must skip the TLS check.
+# Only for a local kind cluster, never on a real one.
+spec:
+  template:
+    spec:
+      containers:
+        - name: metrics-server
+          args:
+            - --cert-dir=/tmp
+            - --secure-port=10250
+            - --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname
+            - --kubelet-use-node-status-port
+            - --metric-resolution=15s
+            - --kubelet-insecure-tls

@@ -1,0 +1,6 @@
+# A namespace is a folder inside the cluster. Everything of ours lives in "reddit",
+# so it's easy to list, and one command deletes it all.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: reddit

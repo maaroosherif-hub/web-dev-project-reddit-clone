@@ -1,0 +1,91 @@
+.post-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.post-card:hover {
+  border-color: var(--color-text-secondary);
+}
+
+/* On the post page the card is the whole page, so no hover border. */
+.post-card-full:hover {
+  border-color: var(--color-border);
+}
+
+.post-card-meta {
+  display: flex;
+  flex-wrap: wrap; /* wraps to two lines on small phones */
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.post-card-community {
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.post-card-community:hover {
+  text-decoration: underline;
+}
+
+.post-card-edited {
+  font-style: italic;
+}
+
+.post-card-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: 1.3;
+  overflow-wrap: anywhere; /* very long words don't break the layout */
+}
+
+.post-card-full .post-card-title {
+  font-size: var(--font-size-xl);
+}
+
+.post-card-title a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.post-card-body {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-wrap; /* keep the line breaks the author typed */
+  overflow-wrap: anywhere;
+}
+
+/* In lists: show at most 3 lines of the body. */
+.post-card-body-short {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+}
+
+.post-card-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.post-card-stat {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.post-card-stat:hover {
+  text-decoration: underline;
+}

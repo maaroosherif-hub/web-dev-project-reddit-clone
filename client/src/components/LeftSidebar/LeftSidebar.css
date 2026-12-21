@@ -33,11 +33,21 @@
 .left-sidebar-link {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: 40px; /* easy to tap on phones */
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   color: var(--color-text);
   text-decoration: none;
+}
+
+.left-sidebar-button {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .left-sidebar-link:hover {

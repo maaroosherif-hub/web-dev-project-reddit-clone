@@ -1,0 +1,89 @@
+/* Shared by RulesEditor, MembersPanel, BansPanel and BanForm. */
+.mod-tools-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mod-tools-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.mod-tools-rule {
+  min-width: 0; /* a fieldset doesn't shrink on phones without this */
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.mod-tools-rule legend {
+  padding: 0 var(--space-1);
+  font-weight: 600;
+}
+
+.mod-tools-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.mod-tools-error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.mod-tools-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mod-tools-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mod-tools-item-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mod-tools-user {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* AppearanceEditor: a small copy of the community header */
+.mod-tools-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: var(--space-3);
+}
+
+.mod-tools-preview-banner {
+  align-self: stretch;
+  height: 80px;
+  margin-left: calc(-1 * var(--space-3));
+  margin-bottom: -16px; /* the icon overlaps the banner, like on the community page */
+  border-radius: var(--radius-md);
+  background: var(--color-bg-hover);
+  overflow: hidden;
+}
+
+.mod-tools-preview-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

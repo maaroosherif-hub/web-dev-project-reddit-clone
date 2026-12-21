@@ -1,0 +1,53 @@
+import { Link } from 'react-router';
+import { timeAgo } from '../../../utils/timeAgo.js';
+import './PostCard.css';
+
+// One post's box. Used in two ways:
+//   <PostCard post={post} />        in a list (Team 3's feeds): short body, title links to the post
+//   <PostCard post={post} isFull /> on the post page: the whole body, title is not a link
+// actions: extra buttons for the bottom row (e.g. Save).
+//
+// post = the shape the server sends (see postController.js toPostResponse).
+export function PostCard({ post, isFull = false, actions = null }) {
+  const postUrl = `/r/${post.community.name}/comments/${post.id}`;
+  // Until Team 2's User model exists the server only knows the author's id.
+  const authorName = post.author.username || `user_${post.author.id.slice(-4)}`;
+
+  return (
+    <article className={isFull ? 'post-card post-card-full' : 'post-card'}>
+      <header className="post-card-meta">
+        <Link to={`/r/${post.community.name}`} className="post-card-community">
+          r/{post.community.name}
+        </Link>
+        <span aria-hidden="true">•</span>
+        <span>Posted by u/{authorName}</span>
+        <span aria-hidden="true">•</span>
+        <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
+        {post.isEdited && <span className="post-card-edited">(edited)</span>}
+      </header>
+
+      {isFull ? (
+        <h1 className="post-card-title">{post.title}</h1>
+      ) : (
+        <h2 className="post-card-title">
+          <Link to={postUrl}>{post.title}</Link>
+        </h2>
+      )}
+
+      {post.body && (
+        <p className={isFull ? 'post-card-body' : 'post-card-body post-card-body-short'}>
+          {post.body}
+        </p>
+      )}
+
+      <footer className="post-card-footer">
+        {/* Team 3 replaces this with their VoteButtons. */}
+        <span className="post-card-stat">{post.score} points</span>
+        <Link to={postUrl} className="post-card-stat">
+          {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
+        </Link>
+        {actions}
+      </footer>
+    </article>
+  );
+}

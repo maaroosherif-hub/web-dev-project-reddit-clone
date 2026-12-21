@@ -1,0 +1,15 @@
+# A Service gives the server pods ONE fixed name and address: server:5000.
+# Pods come and go and get new IPs; the Service always finds the current ones
+# (by their label) and spreads the requests between them. That's load balancing.
+apiVersion: v1
+kind: Service
+metadata:
+  name: server
+  namespace: reddit
+spec:
+  type: ClusterIP # reachable only inside the cluster (nginx will use it)
+  selector:
+    app: server # send traffic to every pod with this label
+  ports:
+    - port: 5000 # the Service's port
+      targetPort: 5000 # the container's port
