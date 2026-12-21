@@ -12,6 +12,7 @@ import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
 import { deletePost, getPost, removeCommunityPost } from '../../api/api.js';
 import { useAuth } from '../../context/authContext.js';
 import './PostPage.css';
+import { PostSummary } from '../../components/ai/PostSummary/PostSummary.jsx';
 
 // /r/:name/comments/:postId — one post, with its comments under it (Baher).
 export function PostPage() {
@@ -142,6 +143,10 @@ export function PostPage() {
           ) : null
         }
       />
+      {/* AI post summarization */}
+      {user && !isGone && !isEditing && (
+        <PostSummary key={post.id} postId={post.id} />
+      )}
 
       {/* One window for both actions: `confirming` says which one. */}
       <Modal isOpen={confirming !== null} onClose={closeConfirm} title={CONFIRM[confirming]?.title}>
