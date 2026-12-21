@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
-import { createPost, getPost, updatePost } from '../controllers/postController.js';
+import { createPost, getPost, updatePost, deletePost } from '../controllers/postController.js';
 
 const router = Router();
 
@@ -10,5 +10,6 @@ const router = Router();
 router.post('/', requireAuth, createPost); // POST /api/posts      create a post
 router.get('/:id', optionalAuth, getPost); // GET  /api/posts/:id  one post
 router.patch('/:id', requireAuth, updatePost); // PATCH /api/posts/:id  edit the body
+router.delete('/:id', requireAuth, deletePost); // DELETE /api/posts/:id  soft delete
 
 export default router;

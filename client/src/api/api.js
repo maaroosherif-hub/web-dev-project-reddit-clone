@@ -169,6 +169,11 @@ export function updatePost(postId, body) {
   });
 }
 
+// Delete your own post (soft delete). Returns the post as everyone now sees it: "[deleted]".
+export function deletePost(postId) {
+  return request(`/api/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+}
+
 // ---- Saved posts (Taher's endpoints) ----
 
 // My saved posts, the last one I saved first: { posts, page, hasMore } (10 per page)

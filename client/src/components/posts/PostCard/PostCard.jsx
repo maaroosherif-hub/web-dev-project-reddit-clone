@@ -14,8 +14,10 @@ export function PostCard({ post, isFull = false, actions = null, menu = null, ed
   const postUrl = `/r/${post.community.name}/comments/${post.id}`;
   // /api/posts/:id sends the real username. Lists that don't have it yet send only the id,
   // and an author whose account was deleted has neither.
-  const authorName =
-    post.author.username || (post.author.id ? `user_${post.author.id.slice(-4)}` : '[deleted]');
+  // A hidden author (deleted post or deleted account) has no id: show "[deleted]", without "u/".
+  let authorName = '[deleted]';
+  if (post.author.username) authorName = `u/${post.author.username}`;
+  else if (post.author.id) authorName = `u/user_${post.author.id.slice(-4)}`;
 
   return (
     <article className={isFull ? 'post-card post-card-full' : 'post-card'}>
@@ -24,7 +26,7 @@ export function PostCard({ post, isFull = false, actions = null, menu = null, ed
           r/{post.community.name}
         </Link>
         <span aria-hidden="true">•</span>
-        <span>Posted by u/{authorName}</span>
+        <span>Posted by {authorName}</span>
         <span aria-hidden="true">•</span>
         <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
         {post.isEdited && <span className="post-card-edited">(edited)</span>}

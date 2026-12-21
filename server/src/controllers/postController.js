@@ -14,21 +14,29 @@ async function toPostResponse(post, userId) {
   // A guest is never the author.
   const isAuthor = Boolean(userId) && author?.id === userId.toString();
 
+  // Soft delete: the post stays in the database (evidence, comments stay attached),
+  // but nobody gets its content back, not even through Postman.
+  const isGone = post.isDeleted || post.isRemoved;
+  let shownTitle = post.title;
+  if (post.isDeleted) shownTitle = '[deleted]';
+  else if (post.isRemoved) shownTitle = '[removed by moderators]';
+
   return {
     id: post.id,
     type: post.type,
-    title: post.title,
-    body: post.body,
-    imageUrl: post.imageUrl,
-    url: post.url,
-    linkPreview: post.linkPreview ?? null,
+    title: shownTitle,
+    body: isGone ? '' : post.body,
+    imageUrl: isGone ? null : post.imageUrl,
+    url: isGone ? null : post.url,
+    linkPreview: isGone ? null : (post.linkPreview ?? null),
     community: {
       id: post.community.id,
       name: post.community.name,
       iconUrl: post.community.iconUrl,
     },
-    // null author = the account was deleted; PostCard shows "[deleted]".
-    author: author ?? { id: null, username: null },
+    // Like Reddit, a deleted post also hides WHO wrote it. A removed post keeps the name.
+    // null id = hidden or the account is gone; PostCard shows "[deleted]".
+    author: post.isDeleted || !author ? { id: null, username: null } : author,
     score: post.score,
     commentCount: post.commentCount,
     isEdited: post.isEdited,
@@ -36,7 +44,9 @@ async function toPostResponse(post, userId) {
     isRemoved: post.isRemoved,
     // What the person asking may do (used for the buttons in slice 2).
     // The server checks again on every action: these only show/hide buttons.
-    canEdit: isAuthor,
+    canEdit: isAuthor && !isGone,
+    // The author can still delete a removed post, but not delete it twice.
+    canDelete: isAuthor && !post.isDeleted,
     canModerate: await canModerate(userId, post.community),
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
@@ -127,6 +137,30 @@ export async function updatePost(req, res, next) {
       post.isEdited = true;
       await post.save(); // the model's rules run again here (e.g. body at most 40000 characters)
     }
+
+    res.json(await toPostResponse(post, req.user.id));
+  } catch (err) {
+    next(err);
+  }
+}
+
+// DELETE /api/posts/:id
+// Soft delete: we only set isDeleted. The post stays in the database, so its comments
+// keep their discussion and moderators keep a record. toPostResponse hides its content.
+export async function deletePost(req, res, next) {
+  try {
+    const post = await Post.findById(req.params.id)
+      .populate('community', 'name iconUrl creator')
+      .populate('author', 'username');
+    if (!post) throw httpError(404, 'Post not found');
+
+    if (post.author?.id !== req.user.id) {
+      throw httpError(403, 'You can only delete your own posts');
+    }
+    if (post.isDeleted) throw httpError(400, 'This post is already deleted');
+
+    post.isDeleted = true;
+    await post.save();
 
     res.json(await toPostResponse(post, req.user.id));
   } catch (err) {
