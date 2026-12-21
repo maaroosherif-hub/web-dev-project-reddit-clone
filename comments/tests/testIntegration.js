@@ -1,7 +1,8 @@
 // Run with (from the comments folder):  npm run test:integration
 //
 // Tests the comments code INSIDE the team's server (server/src): Taher's
-// Community, Ban and devAuth, Omar's Post, on a temporary in-memory MongoDB.
+// Community and Ban, Omar's Post, Team 2's User and real login (JWT tokens),
+// on a temporary in-memory MongoDB.
 // Nothing touches the real database.
 //
 // The team's mongoose is imported from server/src, so the models it registers
@@ -13,27 +14,16 @@ import mongoose from '../../server/src/config/mongoose.js';
 
 process.env.MONGOMS_DOWNLOAD_DIR ||= fileURLToPath(new URL('../node_modules/.cache/mongodb-memory-server', import.meta.url));
 delete process.env.DEV_USER_ID; // "logged out" must really be logged out
+process.env.JWT_SECRET = 'test-secret';
 
-// Omar's Post model may not be in main yet: use his file if it's there, else a stand-in.
-try {
-  await import('../../server/src/models/Post.js');
-} catch {
-  mongoose.model(
-    'Post',
-    new mongoose.Schema({
-      title: String,
-      community: { type: mongoose.Schema.Types.ObjectId, ref: 'Community' },
-      author: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-      status: { type: String, default: 'published' },
-      commentCount: { type: Number, default: 0 },
-    })
-  );
-}
+await import('../../server/src/models/Post.js');
 const { default: app } = await import('../../server/src/app.js');
 const Community = mongoose.model('Community');
 const Ban = mongoose.model('Ban');
 const Post = mongoose.model('Post');
 const Comment = mongoose.model('Comment');
+const User = mongoose.model('User');
+const { signToken } = await import('../../server/src/utils/token.js');
 
 let failed = 0;
 const check = (name, condition) => {
@@ -59,31 +49,35 @@ process.env.AI_URL = `http://localhost:${fakeAi.address().port}`;
 const mongo = await MongoMemoryServer.create();
 await mongoose.connect(mongo.getUri());
 
-const id = () => new mongoose.Types.ObjectId().toString();
-const mod = id(); // the community's creator = its moderator
-const baher = id();
-const omar = id();
-const banned = id();
+// Real users (Team 2's model) and real login tokens for them.
+async function makeUser(username) {
+  const user = await User.create({ username, email: `${username}@test.com`, passwordHash: 'x' });
+  return { id: user.id, token: signToken(user) };
+}
+const mod = await makeUser('webdev_mod'); // the community's creator = its moderator
+const baher = await makeUser('baher');
+const omar = await makeUser('omar');
+const banned = await makeUser('spammer');
 
 const community = await Community.create({
   name: 'webdev',
-  creator: mod,
+  creator: mod.id,
   rules: [{ title: 'Be respectful', description: 'No insults.' }],
 });
-await Ban.create({ user: banned, community: community._id, bannedBy: mod, reason: 'spam' });
-const postFields = { type: 'text', community: community._id, author: omar };
-const post = await Post.create({ ...postFields, title: 'Published post', status: 'published' });
-const draft = await Post.create({ ...postFields, title: 'Draft', status: 'draft' });
-const removedPost = await Post.create({ ...postFields, title: 'Removed post', status: 'removed' });
+await Ban.create({ user: banned.id, community: community._id, bannedBy: mod.id, reason: 'spam' });
+const postFields = { type: 'text', community: community._id, author: omar.id };
+const post = await Post.create({ ...postFields, title: 'A post' });
+const removedPost = await Post.create({ ...postFields, title: 'Removed post', isRemoved: true });
 
 const server = app.listen(0);
 const BASE = `http://localhost:${server.address().port}/api`;
 
-// Sends one request as a user (x-user-id = Taher's devAuth header). user null = logged out.
-async function call(method, path, user, body) {
+// Sends one request as a user, with their real login token. user null = logged out.
+// extraHeaders lets a test send something else (a fake token, a spoofed x-user-id).
+async function call(method, path, user, body, extraHeaders = {}) {
   const res = await fetch(BASE + path, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(user ? { 'x-user-id': user } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(user ? { Authorization: `Bearer ${user.token}` } : {}), ...extraHeaders },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return { status: res.status, data: await res.json() };
@@ -99,21 +93,23 @@ async function waitFor(condition, ms = 3000) {
 try {
   // ---------- read ----------
   let r = await call('GET', commentsOf(post), null);
-  check('logged out can read (posts router does not block it)', r.status === 200 && r.data.length === 0);
-  r = await call('GET', commentsOf(draft), null);
-  check("someone else's draft → 404", r.status === 404);
-  r = await call('GET', commentsOf(draft), omar);
-  check('the author can see their draft', r.status === 200);
+  check('logged out can read', r.status === 200 && r.data.length === 0);
+  r = await call('GET', commentsOf(post), null, undefined, { Authorization: 'Bearer not.a.real.token' });
+  check('reading with a broken token = read as a guest (200)', r.status === 200);
   r = await call('GET', '/posts/not-an-id/comments', null);
   check('invalid post id → 400 (team error handler)', r.status === 400 && r.data.message === 'Invalid id');
 
   // ---------- create ----------
   r = await call('POST', commentsOf(post), null, { body: 'hi' });
-  check('create logged out → 401 (devAuth)', r.status === 401);
+  check('create logged out → 401', r.status === 401);
+  r = await call('POST', commentsOf(post), null, { body: 'hi' }, { 'x-user-id': baher.id });
+  check('SECURITY: a spoofed x-user-id header no longer logs you in → 401', r.status === 401);
+  r = await call('POST', commentsOf(post), null, { body: 'hi' }, { Authorization: 'Bearer fake.token.here' });
+  check('a fake token → 401', r.status === 401);
   r = await call('POST', commentsOf(post), baher, { body: '  Great post  ' });
   const top = r.data;
   check('create → 201, trimmed, 1 upvote, my vote', r.status === 201 && top.body === 'Great post' && top.upvotes === 1 && top.myVote === 1);
-  check('no User model yet → author is the id, username null', top.author.id === baher && top.author.username === null);
+  check('author shows the real username (Team 2 User model)', top.author.id === baher.id && top.author.username === 'baher');
   check("Omar's post commentCount goes up", (await Post.findById(post._id)).commentCount === 1);
 
   r = await call('POST', commentsOf(post), omar, { body: 'A reply', parentId: top.id });
