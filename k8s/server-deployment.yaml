@@ -1,0 +1,69 @@
+# A Deployment says: "keep N copies of this container running, always".
+# If a copy dies, or a node dies, Kubernetes starts a new one.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: server
+  namespace: reddit
+spec:
+  replicas: 3 # how many copies (pods). The Service spreads requests between them.
+  # How to swap old pods for new ones during an update:
+  # start 1 extra new pod, and never have fewer than 3 ready pods.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  revisionHistoryLimit: 5 # keep the last 5 versions, for rollback
+  # Which pods belong to this Deployment: the ones with the label app=server.
+  selector:
+    matchLabels:
+      app: server
+  # The pod template: every copy is made from this.
+  template:
+    metadata:
+      labels:
+        app: server
+    spec:
+      containers:
+        - name: server
+          image: reddit-server:v2
+          # The image was loaded into the cluster by hand, so never try to download it.
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          # requests = what the pod is guaranteed (used to pick a node, and by the autoscaler)
+          # limits   = the most it may use. 1000m = 1 CPU core, so 50m = 5% of a core.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          # readiness = "can this pod get traffic yet?" If it fails, the Service stops
+          # sending requests to it (the pod stays alive).
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 5000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          # liveness = "is this pod still alive?" If it fails 3 times in a row,
+          # Kubernetes restarts the container.
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          # Settings come from two places, so nothing private is written in this file:
+          #   server-config  = normal settings (ConfigMap, committed)
+          #   server-secrets = the database address and password (Secret, made from .env)
+          # Every key in them becomes an environment variable.
+          envFrom:
+            - configMapRef:
+                name: server-config
+            - secretRef:
+                name: server-secrets

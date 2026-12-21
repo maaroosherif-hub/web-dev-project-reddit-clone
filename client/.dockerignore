@@ -1,0 +1,9 @@
+# Installed fresh inside the image.
+node_modules
+# Built inside the image.
+dist
+# Local settings (like VITE_API_URL=http://localhost:5001) must not end up in the build.
+.env
+.env.*
+README.md
+.DS_Store

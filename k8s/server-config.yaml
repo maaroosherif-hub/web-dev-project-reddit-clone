@@ -1,0 +1,12 @@
+# A ConfigMap holds settings that are NOT secret. Safe to commit.
+# Every key becomes an environment variable in the server pods (see server-deployment.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: server-config
+  namespace: reddit
+data:
+  PORT: "5000"
+  NODE_ENV: production
+  # The website's address in the cluster (the Ingress, step 7), allowed by CORS.
+  CLIENT_URL: http://localhost:8081
