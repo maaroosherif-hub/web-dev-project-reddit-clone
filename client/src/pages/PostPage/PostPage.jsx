@@ -9,7 +9,7 @@ import { Dropdown } from '../../components/ui/Dropdown/Dropdown.jsx';
 import { Modal } from '../../components/ui/Modal/Modal.jsx';
 import { Button } from '../../components/ui/Button/Button.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
-import { deletePost, getPost } from '../../api/api.js';
+import { deletePost, getPost, removeCommunityPost } from '../../api/api.js';
 import { useAuth } from '../../context/authContext.js';
 import './PostPage.css';
 
@@ -22,10 +22,10 @@ export function PostPage() {
   const [error, setError] = useState('');
   const [isEditing, setIsEditing] = useState(false);
 
-  // The "Delete post?" window.
-  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  // The confirm window: which action it asks about ('delete' | 'remove'), or null = closed.
+  const [confirming, setConfirming] = useState(null);
+  const [isWorking, setIsWorking] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   // Load the post when the page opens, and again if the URL's postId changes.
   useEffect(() => {
@@ -61,34 +61,60 @@ export function PostPage() {
     );
   }
 
-  // The ⋯ menu's options. The server decides canEdit / canDelete (it knows who you are);
-  // it checks again on every action, so this only hides buttons you can't use.
+  const isGone = post.isDeleted || post.isRemoved;
+
+  // The ⋯ menu's options. The server decides canEdit / canDelete / canModerate
+  // (it knows who you are) and checks again on every action: this only hides buttons.
   const menuItems = [];
   if (post.canEdit && post.type === 'text') {
     menuItems.push({ label: 'Edit', onClick: () => setIsEditing(true) });
   }
   if (post.canDelete) {
-    menuItems.push({ label: 'Delete', danger: true, onClick: () => setIsConfirmingDelete(true) });
+    menuItems.push({ label: 'Delete', danger: true, onClick: () => setConfirming('delete') });
   }
-  const isGone = post.isDeleted || post.isRemoved;
-
-  function closeDeleteWindow() {
-    if (isDeleting) return; // don't close halfway through
-    setIsConfirmingDelete(false);
-    setDeleteError('');
+  // Moderators of this community. A post that is already gone has nothing to remove.
+  if (post.canModerate && !isGone) {
+    menuItems.push({ label: 'Remove (moderator)', danger: true, onClick: () => setConfirming('remove') });
   }
 
-  async function handleDelete() {
-    setIsDeleting(true);
-    setDeleteError('');
+  // What the confirm window says for each action.
+  const CONFIRM = {
+    delete: {
+      title: 'Delete post?',
+      text: "Your post's title and text will be hidden from everyone. The comments stay. This can't be undone.",
+      button: 'Delete',
+    },
+    remove: {
+      title: 'Remove post?',
+      text: "This post breaks the community's rules. Its title and text will be hidden from everyone, and it leaves the community's feed.",
+      button: 'Remove',
+    },
+  };
+
+  function closeConfirm() {
+    if (isWorking) return; // don't close halfway through
+    setConfirming(null);
+    setActionError('');
+  }
+
+  async function handleConfirm() {
+    setIsWorking(true);
+    setActionError('');
     try {
-      // The server answers with the post as everyone now sees it ("[deleted]").
-      setPost(await deletePost(post.id));
-      setIsConfirmingDelete(false);
+      if (confirming === 'delete') {
+        // Our route answers with the post as everyone now sees it ("[deleted]").
+        setPost(await deletePost(post.id));
+      } else {
+        // Taher's moderator route only answers { id, isRemoved },
+        // so we load the post again to show "[removed by moderators]".
+        await removeCommunityPost(post.community.name, post.id);
+        setPost(await getPost(post.id));
+      }
+      setConfirming(null);
     } catch (err) {
-      setDeleteError(err.message);
+      setActionError(err.message);
     } finally {
-      setIsDeleting(false);
+      setIsWorking(false); // runs after success AND failure, so the spinner always stops
     }
   }
 
@@ -116,18 +142,16 @@ export function PostPage() {
         }
       />
 
-      <Modal isOpen={isConfirmingDelete} onClose={closeDeleteWindow} title="Delete post?">
-        <p className="post-page-confirm-text">
-          Your post's title and text will be hidden from everyone. The comments stay. This can't be
-          undone.
-        </p>
-        {deleteError && <p className="post-page-confirm-error">{deleteError}</p>}
+      {/* One window for both actions: `confirming` says which one. */}
+      <Modal isOpen={confirming !== null} onClose={closeConfirm} title={CONFIRM[confirming]?.title}>
+        <p className="post-page-confirm-text">{CONFIRM[confirming]?.text}</p>
+        {actionError && <p className="post-page-confirm-error">{actionError}</p>}
         <div className="post-page-confirm-actions">
-          <Button variant="secondary" onClick={closeDeleteWindow} disabled={isDeleting}>
+          <Button variant="secondary" onClick={closeConfirm} disabled={isWorking}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={handleDelete} loading={isDeleting}>
-            Delete
+          <Button variant="danger" onClick={handleConfirm} loading={isWorking}>
+            {CONFIRM[confirming]?.button}
           </Button>
         </div>
       </Modal>
