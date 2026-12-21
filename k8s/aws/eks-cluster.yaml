@@ -1,0 +1,25 @@
+# The EKS cluster, for eksctl:  eksctl create cluster -f k8s/aws/eks-cluster.yaml
+# Delete it with:               eksctl delete cluster -f k8s/aws/eks-cluster.yaml --wait
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: reddit
+  region: eu-central-1 # Frankfurt. Change it here and in every command if you pick another region.
+  version: "1.36"
+
+vpc:
+  nat:
+    # Our nodes sit in public subnets, so they don't need a NAT gateway (it costs money every hour).
+    gateway: Disable
+
+managedNodeGroups:
+  - name: workers
+    # amd64 (Intel/AMD), the same as the Mac that builds the images.
+    instanceType: t3.medium # 2 vCPU, 4 GB
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 3
+    volumeSize: 20
+    # No privateNetworking: the nodes get public subnets, so they can reach Atlas and ECR without NAT.
+# eksctl also installs vpc-cni, coredns, kube-proxy and metrics-server (for the autoscaler) as add-ons.

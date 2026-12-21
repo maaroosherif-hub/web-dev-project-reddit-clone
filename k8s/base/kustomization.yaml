@@ -1,0 +1,16 @@
+# The base: the app's objects, shared by every cluster.
+# Don't apply this folder directly; apply an overlay, which adds what is special about one cluster:
+#   kubectl apply -k k8s/overlays/kind   (local kind cluster)
+#   kubectl apply -k k8s/overlays/aws    (EKS on AWS, see docs/DEPLOYMENT.md)
+# The kind setup files (kind-cluster.yaml, the two *-patch.yaml) and
+# server-secrets.example.yaml stay one folder up: they are not app objects.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - server-config.yaml
+  - server-deployment.yaml
+  - server-service.yaml
+  - server-hpa.yaml
+  - client.yaml
+  - ingress.yaml
