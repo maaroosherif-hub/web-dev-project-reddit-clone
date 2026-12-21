@@ -9,6 +9,7 @@ import commentRoutes from './routes/commentRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import savedPostRoutes from './routes/savedPostRoutes.js';
+import draftRoutes from './routes/draftRoutes.js';
 
 const app = express();
 
@@ -28,7 +29,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/search', searchRoutes);
-app.use('/api/saved', savedPostRoutes);
+app.use('/api/drafts', draftRoutes);
 
 // A simple page for trying the API in the browser while developing.
 if (process.env.NODE_ENV !== 'production') {

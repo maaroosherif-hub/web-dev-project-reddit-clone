@@ -39,13 +39,15 @@ export function CommentItem({ comment, depth, viewer, actions }) {
 
   // Who can do what. The server checks these again: hiding a button is only
   // for a nicer UI, it is NOT the security.
-  const canReply = Boolean(viewer.currentUser) && !isGone;
-  const canEdit = isOwn && !isGone;
+  // Reply and the vote arrows show for guests too: clicking them opens the Log In
+  // popup (viewer.requireLogin). On a closed post (deleted/removed) there is no
+  // Reply or Edit, because the server refuses new and edited comments there.
+  const canReply = !isGone && !viewer.isClosed;
+  const canEdit = isOwn && !isGone && !viewer.isClosed;
   const canDelete = isOwn && !isGone;
   const canRemove = viewer.isModerator && !comment.isRemoved;
   // The server only sends isFlagged: true to moderators, so this is false for everyone else.
   const isFlagged = comment.isFlagged && !isGone;
-  const canVote = Boolean(viewer.currentUser);
 
   // "N more replies" clicked: ask the section to load them.
   async function loadMore() {
@@ -170,9 +172,8 @@ export function CommentItem({ comment, depth, viewer, actions }) {
               className="comment-icon-button comment-vote-up"
               aria-label="Upvote"
               aria-pressed={myVote === 1}
-              title={canVote ? 'Upvote' : 'Log in to vote'}
-              disabled={!canVote}
-              onClick={() => vote(1)}
+              title="Upvote"
+              onClick={() => viewer.requireLogin(() => vote(1))}
             >
               ▲
             </button>
@@ -182,15 +183,14 @@ export function CommentItem({ comment, depth, viewer, actions }) {
               className="comment-icon-button comment-vote-down"
               aria-label="Downvote"
               aria-pressed={myVote === -1}
-              title={canVote ? 'Downvote' : 'Log in to vote'}
-              disabled={!canVote}
-              onClick={() => vote(-1)}
+              title="Downvote"
+              onClick={() => viewer.requireLogin(() => vote(-1))}
             >
               ▼
             </button>
           </span>
           {canReply && (
-            <button type="button" className="comment-action" onClick={() => setIsReplying(true)}>
+            <button type="button" className="comment-action" onClick={() => viewer.requireLogin(() => setIsReplying(true))}>
               Reply
             </button>
           )}

@@ -13,6 +13,9 @@ erDiagram
     COMMUNITY ||--o{ POST : contains
     USER ||--o{ SAVED_POST : saves
     POST ||--o{ SAVED_POST : "saved as"
+    USER ||--o{ POST : writes
+    USER ||--o{ DRAFT : "keeps (private)"
+    COMMUNITY |o--o{ DRAFT : "meant for"
 
     COMMUNITY {
         ObjectId _id PK
@@ -45,6 +48,38 @@ erDiagram
         date updatedAt
     }
 
+    POST {
+        ObjectId _id PK
+        string title "required, max 300, can't be edited"
+        string type "text, image or link; can't change"
+        string body "Markdown, max 40000"
+        string imageUrl "image posts: Cloudinary https link"
+        string imagePublicId "to delete the file from Cloudinary"
+        string url "link posts: http(s) only, max 2000"
+        object linkPreview "title, description, imageUrl, siteName (not used yet)"
+        ObjectId community FK "Community"
+        ObjectId author FK "User"
+        number score "changed by voting (Team 3)"
+        number commentCount "changed by comments (Baher)"
+        boolean isDeleted "author deleted it (soft delete)"
+        boolean isRemoved "a moderator removed it"
+        boolean isEdited "the body changed after posting"
+        date createdAt
+        date updatedAt
+    }
+
+    DRAFT {
+        ObjectId _id PK
+        ObjectId author FK "User, the only one who can see it"
+        ObjectId community FK "Community, may be empty"
+        string type "text or link"
+        string title "may be empty, max 300"
+        string body "max 40000"
+        string url "max 2000, checked when published"
+        date createdAt
+        date updatedAt "last saved"
+    }
+
     SAVED_POST {
         ObjectId _id PK
         ObjectId user FK "User"
@@ -73,4 +108,19 @@ erDiagram
 | SavedPost | `user` + `post` (unique) | a user saves a post only once; "did I save it?" |
 | SavedPost | `user` + `createdAt` | my saved posts, newest first |
 
-`User` (Team 2) and `Post` (Omar) are shown without fields until their owners add them.
+## Posts and drafts (Omar)
+
+- **Soft delete:** a deleted or removed post stays in the database, only marked (`isDeleted` / `isRemoved`). Its comments stay attached and moderators keep the evidence. The API hides the content: the title becomes `[deleted]` or `[removed by moderators]`.
+- **`title`, `type`, `url` and the image can't change** after posting. Only `body` (the text or the image's caption) can be edited, which sets `isEdited`.
+- **`score` and `commentCount`** are kept on the post and changed with `$inc` by voting and comments, so lists don't count votes and comments on every request.
+- **Images** are stored on Cloudinary, not in MongoDB. The post keeps only the link and the `imagePublicId` needed to delete the file.
+- **Drafts are a separate collection**, not a flag on Post. Every list (community page, profiles, saved, search, feed) reads `posts`, so a draft can never appear in one. A draft may be half-finished; all the post rules run when it's published, and then the draft is deleted. Drafts are really deleted (never public, so nothing to keep). At most 50 per user.
+
+| Collection | Index | Why |
+| --- | --- | --- |
+| Post | `community` + `createdAt` | newest posts of a community (community page, feed) |
+| Post | `author` + `createdAt` | newest posts of a user (profile page) |
+| Post | `title` + `body` (text) | search |
+| Draft | `author` + `updatedAt` | my drafts, last saved first |
+
+`User` (Team 2) is shown without fields until Team 2 adds them.

@@ -60,10 +60,34 @@
   margin: 4px 0 0;
 }
 
-.comment-login-hint {
+/* Logged out: looks like the comment box, opens the Log In popup when clicked. */
+.comment-login-box {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 20px;
+  padding: 12px 16px;
+  margin: 8px 0;
+  cursor: text;
+}
+
+.comment-login-box:hover {
+  border-color: var(--color-text);
+}
+
+/* A deleted or removed post: comments are read-only. */
+.comment-closed-note {
   color: var(--color-text-muted);
   font-size: 14px;
   margin: 8px 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--color-button-ghost);
 }
 
 /* ---------------- Buttons ---------------- */

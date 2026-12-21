@@ -157,6 +157,22 @@ export function createPost(data) {
   });
 }
 
+
+// Create an image post. data = { community, title, body, file } (file = the picked image).
+// Files can't go in JSON, so we send FORM DATA (multipart/form-data): one part per field.
+// request() sees FormData and lets the browser set the right Content-Type itself.
+export function createImagePost({ community, title, body, file }) {
+  const form = new FormData();
+  form.append('type', 'image');
+  form.append('community', community);
+  form.append('title', title);
+  form.append('body', body);
+  form.append('image', file); // the server's multer reads the field called "image"
+  return request('/api/posts', { method: 'POST', body: form });
+}
+
+// One post by its id, with canEdit / canModerate for the current user.
+
 export function getPost(postId) {
   return request(`/api/posts/${encodeURIComponent(postId)}`);
 }
@@ -172,6 +188,38 @@ export function deletePost(postId) {
   return request(`/api/posts/${encodeURIComponent(postId)}`, {
     method: 'DELETE',
   });
+}
+
+// ---- Drafts (slice 6): private, only the logged-in user's own ----
+
+// My drafts, last saved first: [{ id, type, title, body, url, community, updatedAt }]
+export function getDrafts() {
+  return request('/api/drafts');
+}
+
+export function getDraft(draftId) {
+  return request(`/api/drafts/${encodeURIComponent(draftId)}`);
+}
+
+// data = { type, community, title, body, url }. Half-finished is fine for a draft.
+export function createDraft(data) {
+  return request('/api/drafts', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function updateDraft(draftId, data) {
+  return request(`/api/drafts/${encodeURIComponent(draftId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export function deleteDraft(draftId) {
+  return request(`/api/drafts/${encodeURIComponent(draftId)}`, { method: 'DELETE' });
+}
+
+// Turns the draft into a real post (same checks as createPost). Returns the new post.
+export function publishDraft(draftId) {
+  return request(`/api/drafts/${encodeURIComponent(draftId)}/publish`, { method: 'POST' });
 }
 
 // ---- Saved posts (Taher's endpoints) ----

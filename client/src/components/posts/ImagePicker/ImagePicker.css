@@ -1,0 +1,66 @@
+.image-picker-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 160px;
+  padding: var(--space-4);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  cursor: pointer;
+  text-align: center;
+}
+
+.image-picker-drop:hover,
+.image-picker-drop:focus-within {
+  border-color: var(--color-text-secondary);
+}
+
+/* Hidden but still usable by keyboard and screen readers (not display: none). */
+.image-picker-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.image-picker-title {
+  font-weight: 600;
+}
+
+.image-picker-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.image-picker-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.image-picker-preview img {
+  display: block;
+  width: 100%;
+  max-height: 400px;
+  object-fit: contain; /* the whole picture, never cropped or stretched */
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+}
+
+.image-picker-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.image-picker-name {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

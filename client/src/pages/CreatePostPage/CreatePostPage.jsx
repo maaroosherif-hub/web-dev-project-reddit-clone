@@ -2,15 +2,26 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
 import { Input } from '../../components/ui/Input/Input.jsx';
-import { TextArea } from '../../components/ui/Input/TextArea.jsx';
 import { Button } from '../../components/ui/Button/Button.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
-import { createPost, getMyCommunities } from '../../api/api.js';
+import { ImagePicker } from '../../components/posts/ImagePicker/ImagePicker.jsx';
+import {
+  createDraft,
+  createImagePost,
+  createPost,
+  getDraft,
+  getMyCommunities,
+  publishDraft,
+  updateDraft,
+} from '../../api/api.js';
 import { useAuth } from '../../context/authContext.js';
+import { safeHttpUrl } from '../../utils/safeLink.js';
+import { MarkdownEditor } from '../../components/posts/MarkdownEditor/MarkdownEditor.jsx';
 import './CreatePostPage.css';
 
 // /submit (or /submit?community=webdev to preselect a community).
-// Slice 1: text posts only. Image and Link tabs come in slices 3 and 4.
+// /submit?draft=<id> continues a saved draft (slice 6).
+// Text, Image (slice 3) and Link (slice 4) tabs.
 export function CreatePostPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -22,12 +33,21 @@ export function CreatePostPage() {
   const [loadError, setLoadError] = useState('');
 
   // The form. The page remembers what is typed (controlled inputs).
+  const [postType, setPostType] = useState('text'); // which tab: 'text' | 'image' | 'link'
+  const [file, setFile] = useState(null); // the picked image (Image tab)
   const [community, setCommunity] = useState('');
   const [title, setTitle] = useState('');
+  const [url, setUrl] = useState(''); // the link (Link tab)
   const [body, setBody] = useState('');
 
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Drafts (slice 6). draftId = the draft this form is saving into (null = none yet).
+  const [draftId, setDraftId] = useState(searchParams.get('draft'));
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState(null); // shows "Draft saved"
+  const [draftLoadError, setDraftLoadError] = useState('');
 
   // Load the joined communities once, and preselect ?community=... if it's one of them.
   // Only when someone is logged in: a guest has no communities to post in.
@@ -37,7 +57,22 @@ export function CreatePostPage() {
       try {
         const mine = await getMyCommunities();
         setCommunities(mine);
-        const wanted = searchParams.get('community');
+
+        // Continuing a draft: fill the form with what was saved.
+        const draftParam = searchParams.get('draft');
+        const draft = draftParam ? await getDraft(draftParam).catch(() => null) : null;
+        if (draftParam && !draft) {
+          setDraftLoadError("That draft wasn't found. It may have been published or deleted.");
+          setDraftId(null); // start fresh: Post makes a normal post, Save draft a new draft
+        }
+        if (draft) {
+          setPostType(draft.type);
+          setTitle(draft.title);
+          setBody(draft.body);
+          setUrl(draft.url);
+        }
+
+        const wanted = draft?.community?.name ?? searchParams.get('community');
         const preselected = mine.find((c) => c.name === wanted) || mine[0];
         if (preselected) setCommunity(preselected.name);
       } catch (err) {
@@ -57,16 +92,66 @@ export function CreatePostPage() {
       setError('Title is required');
       return;
     }
+    if (postType === 'image' && !file) {
+      setError('Choose an image');
+      return;
+    }
+    if (postType === 'link' && !safeHttpUrl(url.trim())) {
+      setError('Paste a link that starts with https:// or http://');
+      return;
+    }
 
     setError('');
     setIsSubmitting(true); // the button shows a spinner and can't be clicked twice
     try {
-      const post = await createPost({ community, title, body });
+      // From a draft: save the latest changes into it, then publish it.
+      // The server runs the normal post checks and deletes the draft.
+      if (draftId && postType !== 'image') {
+        await updateDraft(draftId, draftFields());
+        const post = await publishDraft(draftId);
+        navigate(`/r/${post.community.name}/comments/${post.id}`);
+        return;
+      }
+
+      const post =
+        postType === 'image'
+          ? await createImagePost({ community, title, body, file })
+          : postType === 'link'
+            ? await createPost({
+                type: 'link',
+                community,
+                title,
+                url: url.trim(),
+              })
+            : await createPost({ community, title, body });
       // Success: go to the new post's page.
       navigate(`/r/${post.community.name}/comments/${post.id}`);
     } catch (err) {
       setError(err.message); // the server's message, e.g. "You are banned from this community"
       setIsSubmitting(false);
+    }
+  }
+
+  // What a draft stores: everything in the form except an image.
+  function draftFields() {
+    return { type: postType, community, title, body, url: url.trim() };
+  }
+
+  // Save draft: the first click creates it, later clicks update the same draft.
+  // No title needed: a draft may be half-finished.
+  async function handleSaveDraft() {
+    setError('');
+    setIsSavingDraft(true);
+    try {
+      const saved = draftId
+        ? await updateDraft(draftId, draftFields())
+        : await createDraft(draftFields());
+      setDraftId(saved.id);
+      setDraftSavedAt(new Date());
+    } catch (err) {
+      setError(err.message); // e.g. "Write something before saving a draft"
+    } finally {
+      setIsSavingDraft(false);
     }
   }
 
@@ -111,8 +196,34 @@ export function CreatePostPage() {
   return (
     <PageLayout>
       <h1>Create a post</h1>
+      {draftId && <p className="create-post-draft-label">Editing a draft</p>}
+      {draftLoadError && <p className="create-post-error">{draftLoadError}</p>}
 
       <form className="create-post-form" onSubmit={handleSubmit}>
+        {/* The tabs. Switching keeps what you typed; only the chosen tab's fields are sent. */}
+        <div className="create-post-tabs" role="group" aria-label="Post type">
+          {[
+            ['text', 'Text'],
+            ['image', 'Image'],
+            ['link', 'Link'],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={
+                postType === value ? 'create-post-tab create-post-tab-active' : 'create-post-tab'
+              }
+              aria-pressed={postType === value}
+              onClick={() => {
+                setPostType(value);
+                setError('');
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <label className="create-post-label" htmlFor="create-post-community">
           Community
         </label>
@@ -137,17 +248,65 @@ export function CreatePostPage() {
           placeholder="An interesting title"
         />
 
-        <TextArea
-          label="Body (optional)"
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          maxLength={40000}
-          placeholder="Text"
-        />
+        {postType === 'image' && <ImagePicker file={file} onChange={setFile} onError={setError} />}
+
+        {/* A post is ONE type (like Reddit): only this tab's fields are sent.
+            If something from another tab is waiting, say it won't be posted. */}
+        {postType !== 'image' && file && (
+          <p className="create-post-note">
+            Your picked image won't be posted: a post is either text, an image or a link. Go back to
+            the Image tab to post it.
+          </p>
+        )}
+        {postType !== 'link' && url.trim() && (
+          <p className="create-post-note">
+            Your link won't be posted: a post is either text, an image or a link. Go back to the
+            Link tab to post it.
+          </p>
+        )}
+
+        {postType === 'link' && (
+          <Input
+            label="Link"
+            type="url"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            maxLength={2000}
+            placeholder="https://example.com/article"
+          />
+        )}
+
+        {/* Link posts have no text under them, like on Reddit. */}
+        {postType !== 'link' && (
+          <MarkdownEditor
+            label={postType === 'image' ? 'Caption (optional)' : 'Body (optional)'}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            maxLength={40000}
+            placeholder="Text"
+            rows={postType === 'image' ? 3 : 6}
+          />
+        )}
 
         {error && <p className="create-post-error">{error}</p>}
 
         <div className="create-post-actions">
+          {draftSavedAt && !isSavingDraft && (
+            <span className="create-post-draft-saved" role="status">
+              Draft saved
+            </span>
+          )}
+          {/* Image posts can't be drafts: keeping the image would mean uploading it. */}
+          {postType !== 'image' && (
+            <Button
+              variant="secondary"
+              onClick={handleSaveDraft}
+              loading={isSavingDraft}
+              disabled={isSubmitting}
+            >
+              Save draft
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => navigate(-1)} disabled={isSubmitting}>
             Cancel
           </Button>
