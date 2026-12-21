@@ -28,6 +28,7 @@ app.use('/api/communities', communityRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/posts', postRoutes);
+app.use('/api/saved', savedPostRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/drafts', draftRoutes);
 
