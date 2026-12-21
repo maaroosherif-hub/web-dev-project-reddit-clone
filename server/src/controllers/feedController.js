@@ -3,11 +3,13 @@ import Membership from '../models/Membership.js';
 import { toPostListItem } from '../utils/postListItem.js';
 import { attachUserVotes } from '../utils/attachUserVotes.js';
 
-// GET /api/feed?sort=new|top&range=day|week|all&page=1
+// GET /api/feed?sort=new|top&range=day|week|month|year|all&page=1
 export async function getFeed(req, res, next) {
   try {
     const sort = req.query.sort === 'top' ? 'top' : 'new';
-    const range = ['day', 'week'].includes(req.query.range) ? req.query.range : 'all';
+    // How many days back each range goes. Anything else = all time.
+    const DAYS = { day: 1, week: 7, month: 30, year: 365 };
+    const range = DAYS[req.query.range] ? req.query.range : 'all';
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = 10;
 
@@ -21,10 +23,9 @@ export async function getFeed(req, res, next) {
       }
     }
 
-    // Top can be limited to the last day or week
+    // Top can be limited to the last day, week, month or year
     if (sort === 'top' && range !== 'all') {
-      const days = range === 'day' ? 1 : 7;
-      filter.createdAt = { $gte: new Date(Date.now() - days * 24 * 60 * 60 * 1000) };
+      filter.createdAt = { $gte: new Date(Date.now() - DAYS[range] * 24 * 60 * 60 * 1000) };
     }
 
     const order = sort === 'top' ? { score: -1, _id: -1 } : { createdAt: -1, _id: -1 };
