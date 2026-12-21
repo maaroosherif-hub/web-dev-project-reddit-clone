@@ -377,3 +377,16 @@ export function changePassword(currentPassword, newPassword) {
     body: JSON.stringify({ currentPassword, newPassword }),
   });
 }
+
+// Forgot password, step 1: ask for a reset link. → { message } (the same for every email)
+export function forgotPassword(email) {
+  return request('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) });
+}
+
+// Forgot password, step 2: code = the part after ?code= in the link. → { token, user }
+export function resetPassword(code, newPassword) {
+  return request('/api/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ code, newPassword }),
+  });
+}

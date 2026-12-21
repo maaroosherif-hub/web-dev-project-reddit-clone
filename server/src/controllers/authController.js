@@ -1,8 +1,10 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import User from '../models/User.js';
 import { httpError } from '../utils/httpError.js';
 import { signToken } from '../utils/token.js';
 import { checkPassword, checkUsername } from '../utils/validation.js';
+import { sendResetEmail } from '../utils/sendResetEmail.js';
 
 // POST /api/auth/signup   body: { username, email, password }
 export async function signup(req, res, next) {
@@ -88,6 +90,77 @@ export async function usernameAvailable(req, res, next) {
     // exists() is cheaper than findOne(): it only answers "is there one?".
     const taken = await User.exists({ username: username.trim().toLowerCase() });
     res.json({ available: !taken, message: taken ? 'That username is taken' : '' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// ---- Forgot password ----
+
+const RESET_MINUTES = 30; // how long a reset link works
+
+// The reset code is 64 random characters, so nobody can guess it. That's why a fast
+// hash (sha256) is enough here, unlike passwords, which need slow bcrypt because
+// people pick easy ones. A fast hash also lets us FIND the user by it.
+function hashResetCode(code) {
+  return crypto.createHash('sha256').update(code).digest('hex');
+}
+
+// POST /api/auth/forgot-password   body: { email }   → { message }
+// Always the same answer, whether the email has an account or not,
+// so nobody can use this page to find out who is registered.
+export async function forgotPassword(req, res, next) {
+  try {
+    const email = String(req.body?.email ?? '').trim().toLowerCase();
+    if (!email) throw httpError(400, 'Enter your email');
+
+    const user = await User.findOne({ email });
+    if (user) {
+      const code = crypto.randomBytes(32).toString('hex'); // the secret part of the link
+      // We save only its HASH (like a password). If the database leaked,
+      // the hashes couldn't be used to reset anyone's password.
+      user.passwordResetHash = hashResetCode(code);
+      user.passwordResetExpires = new Date(Date.now() + RESET_MINUTES * 60 * 1000);
+      await user.save();
+
+      const website = process.env.CLIENT_URL || 'http://localhost:5173';
+      await sendResetEmail(user.email, `${website}/reset-password?code=${code}`);
+    }
+
+    res.json({
+      message: `If an account uses that email, we sent it a reset link. It works for ${RESET_MINUTES} minutes.`,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// POST /api/auth/reset-password   body: { code, newPassword }   → { token, user }
+// Sets the new password and logs the user in, like signup.
+export async function resetPassword(req, res, next) {
+  try {
+    const { code, newPassword } = req.body ?? {};
+    const badLink = 'This reset link is wrong or has expired. Ask for a new one.';
+    if (typeof code !== 'string' || !code) throw httpError(400, badLink);
+
+    // Find the user whose saved hash matches, and whose link hasn't expired yet ($gt = greater than).
+    const user = await User.findOne({
+      passwordResetHash: hashResetCode(code),
+      passwordResetExpires: { $gt: new Date() },
+    });
+    if (!user) throw httpError(400, badLink);
+
+    // Same rules as signup.
+    const problem = checkPassword(newPassword);
+    if (problem) throw httpError(400, problem);
+
+    user.passwordHash = await bcrypt.hash(newPassword, 12);
+    // Used once: delete the code so the same link can't be used again.
+    user.passwordResetHash = undefined;
+    user.passwordResetExpires = undefined;
+    await user.save();
+
+    res.json({ token: signToken(user), user });
   } catch (err) {
     next(err);
   }
