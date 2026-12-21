@@ -23,7 +23,6 @@ The server must be running too (see the main README), or data won't load.
 | `src/components/PageLayout/` | Middle column + optional right column | Wrap your page: `<PageLayout aside={...}>` |
 | `src/api/api.js` | **The only place that talks to the server** | Add one function per endpoint you need |
 | `src/styles/theme.css` | Colours, sizes, spacing as variables | Always `var(--color-brand)`, never raw colours |
-| `src/components/DevUserBar/` | Yellow bar (dev only) to pretend to be another user | Testing "only the author can..." until login exists |
 
 ## Who owns which page
 
@@ -53,6 +52,9 @@ The server must be running too (see the main README), or data won't load.
 4. Rules: one `.css` file per component, class names start with the component name (`post-card-title`), works at **375px** and **1280px**.
 5. `npm run build` + `npm run lint`, then open a PR and get it reviewed.
 
-## Login (temporary)
+## Login
 
-Until Team 2's login exists, the server uses `devAuth`: `api.js` sends the `x-user-id` header from the yellow Dev user bar (empty = `DEV_USER_ID` in `server/.env`). When login is ready, only `api.js` changes: pages stay the same.
+`api.js` sends the login token as `Authorization: Bearer <token>` on every request. On the server,
+`requireAuth` (login needed) or `optionalAuth` (guests allowed) from `server/src/middleware/auth.js`
+checks it and sets `req.user`. To test "only the author can...", log in as two users in two browsers
+(or one normal window and one private window).
