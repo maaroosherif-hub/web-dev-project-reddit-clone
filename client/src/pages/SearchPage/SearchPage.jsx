@@ -5,7 +5,8 @@ import {
   searchCommunities,
   searchPosts,
   searchUsers,
-  searchMedia
+  searchMedia,
+  searchComments
 } from '../../api/api.js';
 import { PostCard } from '../../components/posts/PostCard/PostCard.jsx';
 import './SearchPage.css';
@@ -18,6 +19,7 @@ export function SearchPage() {
   const [posts, setPosts] = useState([]);
   const [users, setUsers] = useState([]);
   const [media, setMedia] = useState([]);
+  const [comments, setComments] = useState([]);
 
   const [searchType, setSearchType] = useState('all');
   const [isLoading, setIsLoading] = useState(false);
@@ -30,6 +32,7 @@ export function SearchPage() {
     setPosts([]);
     setUsers([]);
     setMedia([]);
+    setComments([]);
     setSearchError('');
 
     if (query.length < 2) {
@@ -43,12 +46,13 @@ export function SearchPage() {
 
     async function loadResults() {
       try {
-        const [communityData, postData, userData, mediaData] =
+        const [communityData, postData, userData, mediaData, commentData] =
           await Promise.all([
             searchCommunities(query, controller.signal),
             searchPosts(query, controller.signal),
             searchUsers(query, controller.signal),
-            searchMedia(query, controller.signal)
+            searchMedia(query, controller.signal),
+            searchComments(query, controller.signal)
           ]);
 
         if (!controller.signal.aborted) {
@@ -56,6 +60,7 @@ export function SearchPage() {
           setPosts(postData.posts);
           setUsers(userData.users);
           setMedia(mediaData.media);
+          setComments(commentData.comments);
         }
 
       } catch (error) {
@@ -117,6 +122,12 @@ export function SearchPage() {
           onClick={() => setSearchType('media')}
         >
           Media
+        </button>
+        <button
+          className={searchType === 'comments' ? 'active' : ''}
+          onClick={() => setSearchType('comments')}
+        >
+          Comments
         </button>
 
       </div>
@@ -206,6 +217,40 @@ export function SearchPage() {
 
             {media.map(post => (
               <PostCard key={post.id} post={post} />
+            ))}
+          </section>
+        )}
+      {!isLoading && !searchError &&
+        (searchType === 'all' || searchType === 'comments') && (
+          <section>
+            <h2>Comments</h2>
+
+            {comments.length === 0 && (
+              <p>No comments found.</p>
+            )}
+
+            {comments.map(comment => (
+              <Link
+                key={comment.id}
+                to={`/r/${comment.post.community}/comments/${comment.post.id}`}
+                className="community-search-result"
+              >
+                <span>r/{comment.post.community}</span>
+
+                <h3>{comment.post.title}</h3>
+
+                <span>
+                  {comment.author.username
+                    ? `u/${comment.author.username}`
+                    : '[deleted]'}
+                </span>
+
+                <p>{comment.body}</p>
+
+                <span>
+                  {comment.upvotes - comment.downvotes} points
+                </span>
+              </Link>
             ))}
           </section>
         )}

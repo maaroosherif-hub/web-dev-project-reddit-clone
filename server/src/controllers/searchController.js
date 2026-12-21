@@ -2,6 +2,7 @@ import Community from '../models/Community.js';
 import Post from '../models/Post.js';
 import User from '../models/User.js';
 import { attachUserVotes } from '../utils/attachUserVotes.js';
+import Comment from '../models/Comment.js';
 
 
 function mergeSearchResults(...resultArrays) {
@@ -354,6 +355,80 @@ export const searchMedia = async (req, res, next) => {
 
         res.json({
             media: await attachUserVotes(media.map(formatSearchPost), req.user?.id)
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const searchComments = async (req, res, next) => {
+    try {
+        const q = req.query.q;
+
+        if (typeof q !== 'string' || q.trim().length > 100) {
+            return res.status(400).json({
+                message: 'Invalid search query'
+            });
+        }
+
+        const query = q.trim();
+
+        if (query.length < 2) {
+            return res.json({ comments: [] });
+        }
+
+        const escapedQuery = query.replace(
+            /[.*+?^${}()|[\]\\]/g, '\\$&'
+        );
+
+        const comments = await Comment.find({
+            body: {
+                $regex: escapedQuery,
+                $options: 'i'
+            },
+            isDeleted: false,
+            isRemoved: false
+        })
+            .select('_id body author postId upvotes downvotes createdAt')
+            .sort({ createdAt: -1 })
+            .limit(20)
+            .populate('author', 'username')
+            .populate({
+                path: 'postId',
+                select: 'title community',
+                match: {
+                    isDeleted: false,
+                    isRemoved: false
+                },
+                populate: {
+                    path: 'community',
+                    select: 'name'
+                }
+            });
+
+        res.json({
+            comments: comments
+                .filter(comment => comment.postId?.community)
+                .map(comment => ({
+                    id: comment._id.toString(),
+                    body: comment.body,
+
+                    author: {
+                        id: comment.author?._id.toString() ?? null,
+                        username: comment.author?.username ?? null
+                    },
+
+                    post: {
+                        id: comment.postId._id.toString(),
+                        title: comment.postId.title,
+                        community: comment.postId.community.name
+                    },
+
+                    upvotes: comment.upvotes,
+                    downvotes: comment.downvotes,
+                    createdAt: comment.createdAt
+                }))
         });
 
     } catch (error) {
