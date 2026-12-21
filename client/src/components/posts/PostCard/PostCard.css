@@ -74,6 +74,7 @@
 
 .post-card-footer {
   display: flex;
+  align-items: center;
   gap: var(--space-4);
   font-size: var(--font-size-sm);
   font-weight: 600;

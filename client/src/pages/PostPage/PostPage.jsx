@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
 import { PostCard } from '../../components/posts/PostCard/PostCard.jsx';
 import { CommentSection } from '../../components/Comments/CommentSection.jsx';
+import { SaveButton } from '../../components/SaveButton/SaveButton.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
 import { getPost } from '../../api/api.js';
 import './PostPage.css';
@@ -49,7 +50,7 @@ export function PostPage() {
 
   return (
     <PageLayout>
-      <PostCard post={post} isFull />
+      <PostCard post={post} isFull actions={<SaveButton postId={post.id} />} />
 
       {/* Baher's comments. currentUser comes from Team 2's login later. */}
       <div className="post-page-comments">

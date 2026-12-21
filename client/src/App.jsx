@@ -10,6 +10,7 @@ import { PostPage } from './pages/PostPage/PostPage.jsx';
 import { CreatePostPage } from './pages/CreatePostPage/CreatePostPage.jsx';
 import { ProfilePage } from './pages/ProfilePage/ProfilePage.jsx';
 import { SearchPage } from './pages/SearchPage/SearchPage.jsx';
+import { SavedPage } from './pages/SavedPage/SavedPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage.jsx';
 import { UiPreviewPage } from './pages/UiPreviewPage/UiPreviewPage.jsx';
 import './App.css';
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="/submit" element={<CreatePostPage />} />
             <Route path="/u/:username" element={<ProfilePage />} />
             <Route path="/search" element={<SearchPage />} />
+            <Route path="/saved" element={<SavedPage />} />
             {/* Dev-only page showing every UI piece (hidden in the deployed site). */}
             {import.meta.env.DEV && <Route path="/dev/ui" element={<UiPreviewPage />} />}
             <Route path="*" element={<NotFoundPage />} />

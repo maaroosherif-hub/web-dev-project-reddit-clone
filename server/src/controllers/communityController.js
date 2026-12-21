@@ -3,8 +3,10 @@ import Community from '../models/Community.js';
 import Membership from '../models/Membership.js';
 import Ban from '../models/Ban.js';
 import Post from '../models/Post.js';
+import SavedPost from '../models/SavedPost.js';
 import { httpError } from '../utils/httpError.js';
 import { isModerator, isBanned } from '../utils/moderation.js';
+import { toPostListItem } from '../utils/postListItem.js';
 
 const POSTS_PER_PAGE = 10;
 
@@ -143,23 +145,13 @@ export async function getCommunityPosts(req, res, next) {
       .skip((page - 1) * POSTS_PER_PAGE)
       .limit(POSTS_PER_PAGE + 1);
 
-    // Same shape as one post from /api/posts/:id, so PostCard can show it.
-    const posts = found.slice(0, POSTS_PER_PAGE).map((post) => ({
-      id: post.id,
-      type: post.type,
-      title: post.title,
-      body: post.body,
-      imageUrl: post.imageUrl,
-      url: post.url,
-      linkPreview: post.linkPreview ?? null,
-      community: { id: community.id, name: community.name, iconUrl: community.iconUrl },
-      author: { id: post.author.toString(), username: null }, // no User model yet
-      score: post.score,
-      commentCount: post.commentCount,
-      isEdited: post.isEdited,
-      createdAt: post.createdAt,
-      updatedAt: post.updatedAt,
-    }));
+    const pagePosts = found.slice(0, POSTS_PER_PAGE);
+
+    // Which of these posts did I save? One query for the whole page.
+    const saved = await SavedPost.find({ user: req.user.id, post: { $in: pagePosts.map((p) => p.id) } });
+    const savedIds = new Set(saved.map((s) => s.post.toString()));
+
+    const posts = pagePosts.map((post) => ({ ...toPostListItem(post, community), isSaved: savedIds.has(post.id) }));
 
     res.json({ posts, page, hasMore: found.length > POSTS_PER_PAGE });
   } catch (err) {

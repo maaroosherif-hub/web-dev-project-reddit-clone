@@ -117,6 +117,27 @@ export function getPost(postId) {
   return request(`/api/posts/${encodeURIComponent(postId)}`);
 }
 
+// ---- Saved posts (Taher's endpoints) ----
+
+// My saved posts, the last one I saved first: { posts, page, hasMore } (10 per page)
+export function getSavedPosts(page = 1) {
+  return request(`/api/saved?page=${page}`);
+}
+
+// { isSaved } for one post (the post page uses it).
+export function getSavedState(postId) {
+  return request(`/api/saved/${encodeURIComponent(postId)}`);
+}
+
+// Save and unsave both answer { isSaved }. Doing either twice is fine.
+export function savePost(postId) {
+  return request(`/api/saved/${encodeURIComponent(postId)}`, { method: 'PUT' });
+}
+
+export function unsavePost(postId) {
+  return request(`/api/saved/${encodeURIComponent(postId)}`, { method: 'DELETE' });
+}
+
 // ---- Comments (Baher's endpoints) ----
 // A comment: { id, postId, parentId, depth, author: { id, username } | null, body,
 //   upvotes, downvotes, myVote, moreReplies, isDeleted, isRemoved, isEdited,

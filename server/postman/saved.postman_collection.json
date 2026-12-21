@@ -1,0 +1,890 @@
+{
+  "info": {
+    "name": "Reddit Clone - Saved posts",
+    "description": "Saved posts API (Taher). Run in order, from top to bottom. Set the collection variables first: baseUrl (port 5001 if your Mac uses 5000 for AirPlay), community (a test community, made by the first request), devUserId and otherUserId (any two different 24-hex ids, sent as x-user-id and used by devAuth until login exists).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "community",
+      "value": "postman_test"
+    },
+    {
+      "key": "devUserId",
+      "value": "64c000000000000000000001"
+    },
+    {
+      "key": "otherUserId",
+      "value": "64c000000000000000000002"
+    },
+    {
+      "key": "postId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup: create the test community (201, or 409 if it exists)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{community}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/communities",
+        "description": "From the Communities API. The first run makes the community, later runs answer 409 and keep using it."
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{community}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities"
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"name\": \"postman_test\",\n  \"description\": \"\",\n  \"iconUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"creator\": \"64c000000000000000000001\",\n  \"memberCount\": 1,\n  \"rules\": [],\n  \"createdAt\": \"2026-12-21T01:28:09.841Z\",\n  \"updatedAt\": \"2026-12-21T01:28:09.841Z\",\n  \"id\": \"6b2880a9fdb1638f6ab9ce5b\",\n  \"isMember\": true,\n  \"isModerator\": true,\n  \"isBanned\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "Setup: create a post (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('postId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Post to save\"\n}"
+        },
+        "url": "{{baseUrl}}/api/posts",
+        "description": "From the Posts API (Omar). Saves the post id for the next requests."
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"community\": \"{{community}}\",\n  \"title\": \"Post to save\"\n}"
+            },
+            "url": "{{baseUrl}}/api/posts"
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b2880a9fdb1638f6ab9ce5d\",\n  \"type\": \"text\",\n  \"title\": \"Post to save\",\n  \"body\": \"\",\n  \"imageUrl\": \"\",\n  \"url\": \"\",\n  \"linkPreview\": null,\n  \"community\": {\n    \"id\": \"6b2880a9fdb1638f6ab9ce5b\",\n    \"name\": \"postman_test\",\n    \"iconUrl\": \"\"\n  },\n  \"author\": {\n    \"id\": \"64c000000000000000000001\",\n    \"username\": null\n  },\n  \"score\": 0,\n  \"commentCount\": 0,\n  \"isEdited\": false,\n  \"isDeleted\": false,\n  \"isRemoved\": false,\n  \"canEdit\": true,\n  \"viewerId\": \"64c000000000000000000001\",\n  \"canModerate\": true,\n  \"createdAt\": \"2026-12-21T01:28:09.898Z\",\n  \"updatedAt\": \"2026-12-21T01:28:09.898Z\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Save a post (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('is saved', () => pm.expect(pm.response.json().isSaved).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}",
+        "description": "Saves the post for the user who asks. PUT because doing it twice changes nothing."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"isSaved\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "Save it again (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('still saved', () => pm.expect(pm.response.json().isSaved).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"isSaved\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "Is it saved? (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('is saved', () => pm.expect(pm.response.json().isSaved).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}",
+        "description": "Used by the Save button on the post page."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"isSaved\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "Is it saved, as another user (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('not saved for them', () => pm.expect(pm.response.json().isSaved).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{otherUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}",
+        "description": "Saved posts are private: each user has their own list."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{otherUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"isSaved\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "My saved posts (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('is page 1', () => pm.expect(pm.response.json().page).to.eql(1));",
+              "const saved = pm.response.json().posts;",
+              "pm.test('last saved comes first', () => pm.expect(saved[0].id).to.eql(pm.collectionVariables.get('postId')));",
+              "pm.test('marked as saved', () => pm.expect(saved[0].isSaved).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved?page=1",
+        "description": "The last post you saved comes first, 10 per page. hasMore says if there is another page. Deleted and removed posts are left out."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved?page=1"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"posts\": [\n    {\n      \"id\": \"6b2880a9fdb1638f6ab9ce5d\",\n      \"type\": \"text\",\n      \"title\": \"Post to save\",\n      \"body\": \"\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b2880a9fdb1638f6ab9ce5b\",\n        \"name\": \"postman_test\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"64c000000000000000000001\",\n        \"username\": null\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T01:28:09.898Z\",\n      \"updatedAt\": \"2026-12-21T01:28:09.898Z\",\n      \"isSaved\": true\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "Community posts show isSaved (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "const post = pm.response.json().posts.find((p) => p.id === pm.collectionVariables.get('postId'));",
+              "pm.test('marked as saved', () => pm.expect(post.isSaved).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/communities/{{community}}/posts",
+        "description": "The community post list tells each user which posts they saved."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/posts"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"posts\": [\n    {\n      \"id\": \"6b2880a9fdb1638f6ab9ce5d\",\n      \"type\": \"text\",\n      \"title\": \"Post to save\",\n      \"body\": \"\",\n      \"imageUrl\": \"\",\n      \"url\": \"\",\n      \"linkPreview\": null,\n      \"community\": {\n        \"id\": \"6b2880a9fdb1638f6ab9ce5b\",\n        \"name\": \"postman_test\",\n        \"iconUrl\": \"\"\n      },\n      \"author\": {\n        \"id\": \"64c000000000000000000001\",\n        \"username\": null\n      },\n      \"score\": 0,\n      \"commentCount\": 0,\n      \"isEdited\": false,\n      \"createdAt\": \"2026-12-21T01:28:09.898Z\",\n      \"updatedAt\": \"2026-12-21T01:28:09.898Z\",\n      \"isSaved\": true\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "Save a post that doesn't exist (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));",
+              "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Post not found'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/64b000000000000000000099"
+      },
+      "response": [
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/64b000000000000000000099"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Post not found\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Save with an invalid post id (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Invalid id'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/not-an-id"
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/not-an-id"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Invalid id\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Save with a bad user id (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 401', () => pm.response.to.have.status(401));",
+              "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('You need to log in'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "not-an-id"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}"
+      },
+      "response": [
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "not-an-id"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"You need to log in\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Moderator removes the post (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/communities/{{community}}/posts/{{postId}}/remove",
+        "description": "From the Communities API. The test community's moderator is devUserId."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/communities/{{community}}/posts/{{postId}}/remove"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b2880a9fdb1638f6ab9ce5d\",\n  \"isRemoved\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "Removed post leaves my saved list (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('post is gone', () => pm.expect(pm.response.json().posts.map((p) => p.id)).to.not.include(pm.collectionVariables.get('postId')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"posts\": [],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "Save a removed post (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 404', () => pm.response.to.have.status(404));",
+              "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Post not found'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}"
+      },
+      "response": [
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Post not found\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Unsave (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('not saved', () => pm.expect(pm.response.json().isSaved).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}",
+        "description": "Works even if the post was deleted or removed since you saved it."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"isSaved\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "Unsave again (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('still not saved', () => pm.expect(pm.response.json().isSaved).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"isSaved\": false\n}"
+        }
+      ]
+    },
+    {
+      "name": "Is it saved after unsaving? (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('not saved', () => pm.expect(pm.response.json().isSaved).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{devUserId}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/saved/{{postId}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-user-id",
+                "value": "{{devUserId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/saved/{{postId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"isSaved\": false\n}"
+        }
+      ]
+    }
+  ]
+}

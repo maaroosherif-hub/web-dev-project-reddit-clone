@@ -5,9 +5,10 @@ import './PostCard.css';
 // One post's box. Used in two ways:
 //   <PostCard post={post} />        in a list (Team 3's feeds): short body, title links to the post
 //   <PostCard post={post} isFull /> on the post page: the whole body, title is not a link
+// actions: extra buttons for the bottom row (e.g. Save).
 //
 // post = the shape the server sends (see postController.js toPostResponse).
-export function PostCard({ post, isFull = false }) {
+export function PostCard({ post, isFull = false, actions = null }) {
   const postUrl = `/r/${post.community.name}/comments/${post.id}`;
   // Until Team 2's User model exists the server only knows the author's id.
   const authorName = post.author.username || `user_${post.author.id.slice(-4)}`;
@@ -45,6 +46,7 @@ export function PostCard({ post, isFull = false }) {
         <Link to={postUrl} className="post-card-stat">
           {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
         </Link>
+        {actions}
       </footer>
     </article>
   );
