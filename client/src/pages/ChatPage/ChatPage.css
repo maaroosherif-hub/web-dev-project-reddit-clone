@@ -1,0 +1,52 @@
+/* Inbox on the left, open chat on the right, filling the screen under the navbar. */
+.chat-page {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  /* one row exactly as tall as the page; without it the row grows with the
+     messages and the whole page scrolls instead of just the message list */
+  grid-template-rows: minmax(0, 1fr);
+  height: calc(100vh - var(--navbar-height));
+  /* sits right under the sticky navbar, so the send box is always on screen */
+  position: sticky;
+  top: var(--navbar-height);
+}
+
+.chat-page-list {
+  border-right: 1px solid var(--color-border);
+  overflow-y: auto;
+}
+
+.chat-page-window {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-page-empty {
+  margin: auto;
+}
+
+.chat-page-guest {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/* Phones: one side at a time. */
+@media (max-width: 767px) {
+  .chat-page {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-page-list {
+    border-right: none;
+  }
+
+  .chat-page-open .chat-page-list,
+  .chat-page:not(.chat-page-open) .chat-page-window {
+    display: none;
+  }
+}

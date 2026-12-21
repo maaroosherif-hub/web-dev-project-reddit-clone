@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import { Avatar } from '../ui/Avatar/Avatar.jsx';
 import { Button } from '../ui/Button/Button.jsx';
+import { MessageButton } from '../Chat/MessageButton.jsx';
 import './ProfileHeader.css';
 
 // The top of a profile: picture, names, and "Edit profile" on your own profile.
@@ -19,10 +20,12 @@ export function ProfileHeader({ profile }) {
           <p className="profile-header-username">u/{username}</p>
         </div>
         {/* isMe only decides if the button shows. The server checks the token on save. */}
-        {isMe && (
+        {isMe ? (
           <Button variant="secondary" onClick={() => navigate('/settings')}>
             Edit profile
           </Button>
+        ) : (
+          <MessageButton username={username} />
         )}
       </div>
 

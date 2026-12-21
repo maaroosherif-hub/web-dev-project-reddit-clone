@@ -41,6 +41,7 @@ Browser → localhost:8081
   → kind sends it to port 80 of the control-plane node
     → ingress-nginx checks the rules in k8s/ingress.yaml
         /api/...      → Service "server" → one of the server pods → MongoDB Atlas
+        /socket.io/...→ Service "server" (the chat's live connection, a WebSocket)
         anything else → Service "client" → one of the website pods (nginx + React)
 ```
 
@@ -158,6 +159,22 @@ kubectl create deployment load -n reddit --image=curlimages/curl --replicas=4 --
 kubectl delete deployment load -n reddit
 ```
 
+**Chat with several server pods.** The chat's live connection stays open to ONE pod.
+When someone sends a message, the pod that saved it pushes it only to the people connected
+to that same pod. With 3 pods, the other person is often on another pod: the message is
+saved, but it only shows when they open or reload the chat (no live update, no badge).
+
+- For the chat demo, run one server pod (the HPA would scale it back up, so lower it too):
+
+```bash
+kubectl patch hpa server -n reddit -p '{"spec":{"minReplicas":1}}'
+kubectl scale deployment/server -n reddit --replicas=1
+```
+
+  Put it back after the demo with `kubectl apply -f k8s/server-hpa.yaml`.
+- The real fix is a socket.io "adapter" that lets the pods pass events to each other
+  (the usual one uses Redis). It's a new library and a new pod, so it needs the group's OK first.
+
 ## Release a new version
 
 ```bash
@@ -191,4 +208,5 @@ kind delete cluster --name reddit
 - **`Metrics API not available`**: metrics-server needs about a minute after it starts.
 - **HPA shows `<unknown>`**: the pods have no CPU `requests`, or metrics-server isn't ready yet.
 - **Pod stuck in `ErrImagePull`**: the image tag doesn't exist in the cluster. Run `kind load docker-image` for it.
+- **Chat message didn't show live with 3 pods**: the two users were connected to different pods. See "Chat with several server pods" above.
 - **Containers took 10+ seconds to stop**: Node as PID 1 ignored SIGTERM. Fixed in `server/src/server.js`.
