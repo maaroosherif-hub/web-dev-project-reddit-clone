@@ -1,20 +1,38 @@
+/* Reddit's feed look: no box around a post. A post is a row that turns
+   light grey on hover, with a thin line between posts. */
 .post-card {
+  position: relative; /* the line below (::after) is placed from here */
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-radius: var(--radius-lg);
   background: var(--color-bg);
 }
 
 .post-card:hover {
-  border-color: var(--color-text-secondary);
+  background: var(--color-bg-secondary);
 }
 
-/* On the post page the card is the whole page, so no hover border. */
+/* The line between posts. The lists leave a 12px gap (--space-3) between posts,
+   so the line sits in the middle of that gap. */
+.post-card::after {
+  content: '';
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(var(--space-3) / -2);
+  left: var(--space-4);
+  height: 1px;
+  background: var(--color-border);
+}
+
+/* On the post page the card IS the page: no hover, no line. */
 .post-card-full:hover {
-  border-color: var(--color-border);
+  background: var(--color-bg);
+}
+
+.post-card-full::after {
+  content: none;
 }
 
 .post-card-meta {
@@ -22,18 +40,22 @@
   flex-wrap: wrap; /* wraps to two lines on small phones */
   align-items: center;
   gap: var(--space-1);
+  min-height: 32px;
   font-size: var(--font-size-sm);
   color: var(--color-text-secondary);
 }
 
 .post-card-community {
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
   color: var(--color-text);
   text-decoration: none;
 }
 
 .post-card-community:hover {
-  text-decoration: underline;
+  color: var(--color-link);
 }
 
 .post-card-edited {
@@ -45,15 +67,24 @@
   margin-left: auto;
 }
 
+/* Post page only: "u/name" under the community. */
+.post-card-author {
+  margin: calc(var(--space-2) * -1) 0 0 32px; /* lines up with the community name */
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
 .post-card-title {
   margin: 0;
   font-size: var(--font-size-lg);
+  font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere; /* very long words don't break the layout */
 }
 
 .post-card-full .post-card-title {
-  font-size: var(--font-size-xl);
+  font-size: 26px;
+  font-weight: 700;
 }
 
 .post-card-title a {
@@ -61,66 +92,121 @@
   text-decoration: none;
 }
 
-/* Image posts: the whole picture, never cropped or stretched, on a light grey band. */
+/* The whole row is clickable through the title link (like Reddit);
+   the buttons and links inside sit above it (see .post-card a, button below). */
+.post-card-title a::before {
+  content: '';
+  position: absolute;
+  z-index: 1; /* above the text preview (its fade mask puts it on its own layer) */
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.post-card a:not(.post-card-title a),
+.post-card button,
+.post-card select,
+.post-card-menu {
+  position: relative;
+  z-index: 2; /* buttons and links stay clickable on top of the row link */
+}
+
+.post-card-title a:focus-visible {
+  outline: none;
+}
+
+.post-card-title a:focus-visible::before {
+  outline: 2px solid var(--color-link);
+}
+
+/* Image posts: the whole picture, never cropped or stretched, on a grey band. */
 .post-card-image {
   display: block;
   width: 100%;
   max-height: 512px;
   object-fit: contain;
-  border-radius: var(--radius-md);
-  background: var(--color-bg-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-hover);
 }
 
 /* Smaller in lists, so one tall picture doesn't fill the whole screen. */
 .post-card-image-link .post-card-image {
-  max-height: 400px;
+  max-height: 540px;
 }
 
-/* Link posts: a box with the site's name and the (shortened) address. */
+/* Link posts: the address in blue on one line, like Reddit. */
 .post-card-link {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0; /* lets the long address shrink instead of widening the card */
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-secondary);
   color: var(--color-link);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   text-decoration: none;
 }
 
 .post-card-link:hover {
-  border-color: var(--color-text-secondary);
-}
-
-.post-card-link-domain {
-  flex-shrink: 0;
-  font-weight: 700;
+  text-decoration: underline;
 }
 
 .post-card-link-url {
   overflow: hidden;
-  color: var(--color-text-secondary);
   text-overflow: ellipsis; /* a long address ends with "..." on one line */
   white-space: nowrap;
 }
 
+.post-card-link .icon {
+  flex-shrink: 0;
+}
+
+/* The bottom row: grey pill buttons (votes, comments, share, save). */
 .post-card-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
   font-weight: 600;
-  color: var(--color-text-secondary);
+  color: var(--color-text);
 }
 
-.post-card-stat {
-  color: inherit;
+.post-card-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-hover);
+  color: var(--color-text);
+  font: inherit;
   text-decoration: none;
+  cursor: pointer;
 }
 
-a.post-card-stat:hover {
-  text-decoration: underline;
+.post-card-pill:hover {
+  background: var(--color-bg-hover-strong);
+}
+
+.post-card-pill:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+
+/* The vote pill (Joe's VoteButtons) gets the same height and grey as the others. */
+.post-card-footer .vote-buttons-row {
+  height: 32px;
+  background: var(--color-bg-hover);
+}
+
+/* Buttons passed in through `actions` (e.g. Save) look like the other pills. */
+.post-card-footer .button {
+  height: 32px;
+  padding: 0 var(--space-3);
+  background: var(--color-bg-hover);
+  font-size: var(--font-size-sm);
+}
+
+.post-card-footer .button:hover:not(:disabled) {
+  background: var(--color-bg-hover-strong);
 }

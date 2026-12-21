@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { timeAgo } from '../../../utils/timeAgo.js';
-import { linkDomain, safeHttpUrl } from '../../../utils/safeLink.js';
+import { safeHttpUrl } from '../../../utils/safeLink.js';
 import { MarkdownBody } from '../MarkdownBody/MarkdownBody.jsx';
 import { PostVote } from '../../VoteButtons/PostVote.jsx';
+import { Avatar } from '../../ui/Avatar/Avatar.jsx';
+import { Icon } from '../../ui/Icon/Icon.jsx';
 import './PostCard.css';
 
 // One post's box. Used in two ways:
@@ -24,19 +27,33 @@ export function PostCard({ post, isFull = false, actions = null, menu = null, ed
   if (post.author.username) authorName = `u/${post.author.username}`;
   else if (post.author.id) authorName = `u/user_${post.author.id.slice(-4)}`;
 
+  // Share = copy the post's full address. "Copied" shows for 2 seconds.
+  const [shareText, setShareText] = useState('Share');
+  async function handleShare() {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + postUrl);
+      setShareText('Copied');
+    } catch {
+      setShareText('Copy failed'); // e.g. the browser blocked the clipboard
+    }
+    setTimeout(() => setShareText('Share'), 2000);
+  }
+
   return (
     <article className={isFull ? 'post-card post-card-full' : 'post-card'}>
+      {/* Like Reddit: community and time on top. The author only shows on the post page. */}
       <header className="post-card-meta">
         <Link to={`/r/${post.community.name}`} className="post-card-community">
+          <Avatar src={post.community.iconUrl} name={post.community.name} size={24} />
           r/{post.community.name}
         </Link>
-        <span aria-hidden="true">•</span>
-        <span>Posted by {authorName}</span>
         <span aria-hidden="true">•</span>
         <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
         {post.isEdited && <span className="post-card-edited">(edited)</span>}
         {menu && <div className="post-card-menu">{menu}</div>}
       </header>
+
+      {isFull && <p className="post-card-author">{authorName}</p>}
 
       {isFull ? (
         <h1 className="post-card-title">{post.title}</h1>
@@ -68,9 +85,8 @@ export function PostCard({ post, isFull = false, actions = null, menu = null, ed
           target="_blank"
           rel="noopener noreferrer nofollow ugc"
         >
-          <span className="post-card-link-domain">{linkDomain(outsideUrl)}</span>
           <span className="post-card-link-url">{outsideUrl}</span>
-          <span aria-hidden="true">↗</span>
+          <Icon name="link" size={16} />
         </a>
       )}
 
@@ -79,13 +95,22 @@ export function PostCard({ post, isFull = false, actions = null, menu = null, ed
       <footer className="post-card-footer">
         {/* A deleted or removed post can't be voted on, so it only shows its score. */}
         {post.isDeleted || post.isRemoved ? (
-          <span className="post-card-stat">{post.score} points</span>
+          <span className="post-card-pill">{post.score} points</span>
         ) : (
           <PostVote post={post} />
         )}
-        <Link to={postUrl} className="post-card-stat">
-          {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
+        <Link
+          to={postUrl}
+          className="post-card-pill"
+          aria-label={`${post.commentCount} ${post.commentCount === 1 ? 'comment' : 'comments'}`}
+        >
+          <Icon name="comment" size={18} />
+          {post.commentCount}
         </Link>
+        <button type="button" className="post-card-pill" onClick={handleShare} aria-live="polite">
+          <Icon name="share" size={18} />
+          {shareText}
+        </button>
         {actions}
       </footer>
     </article>

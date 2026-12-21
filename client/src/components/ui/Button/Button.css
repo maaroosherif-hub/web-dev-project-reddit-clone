@@ -33,7 +33,7 @@
 
 .button-primary {
   background: var(--color-brand);
-  color: #ffffff;
+  color: var(--color-on-brand);
 }
 
 .button-primary:hover:not(:disabled) {
@@ -50,12 +50,21 @@
   color: var(--color-text);
 }
 
-.button-secondary:hover:not(:disabled),
+.button-secondary:hover:not(:disabled) {
+  background: var(--color-bg-hover-strong);
+}
+
 .button-ghost:hover:not(:disabled) {
-  background: var(--color-bg-secondary);
+  background: var(--color-bg-hover);
+}
+
+/* Keyboard users see where they are (a mouse click doesn't show it). */
+.button:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
 }
 
 .button-danger {
   background: var(--color-danger);
-  color: #ffffff;
+  color: var(--color-on-brand);
 }

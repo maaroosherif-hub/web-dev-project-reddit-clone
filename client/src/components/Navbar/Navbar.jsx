@@ -7,6 +7,8 @@ import { Dropdown } from '../ui/Dropdown/Dropdown.jsx';
 import { getSearchSuggestions } from '../../api/api.js';
 import { ChatNavButton } from '../Chat/ChatNavButton.jsx';
 import { NotificationBell } from '../Notifications/NotificationBell.jsx';
+import { Icon } from '../ui/Icon/Icon.jsx';
+import { ThemeToggle } from './ThemeToggle.jsx';
 import './Navbar.css';
 
 export function Navbar({ onMenuClick }) {
@@ -100,7 +102,7 @@ export function Navbar({ onMenuClick }) {
         onClick={onMenuClick}
         aria-label="Open menu"
       >
-        ☰
+        <Icon name="menu" />
       </button>
 
       <Link to="/" className="navbar-logo">
@@ -131,6 +133,9 @@ export function Navbar({ onMenuClick }) {
           }
         }}
       >
+        <span className="navbar-search-icon">
+          <Icon name="search" size={18} />
+        </span>
         <input
           className="navbar-search-input"
           type="search"
@@ -192,9 +197,11 @@ export function Navbar({ onMenuClick }) {
         onClick={() => navigate('/submit')}
         aria-label="Create post"
       >
-        + <span className="navbar-create-text">Create</span>
+        <Icon name="plus" />
+        <span className="navbar-create-text">Create</span>
       </Button>
 
+      <ThemeToggle />
       <ChatNavButton />
       <NotificationBell />
 
@@ -224,9 +231,17 @@ export function Navbar({ onMenuClick }) {
           ]}
         />
       ) : (
-        <Button onClick={() => openAuthModal('login')}>
-          Log In
-        </Button>
+        <>
+          {/* Hidden on phones (Navbar.css): Log In is enough there, and it links to Sign Up. */}
+          <span className="navbar-signup">
+            <Button variant="secondary" onClick={() => openAuthModal('signup')}>
+              Sign Up
+            </Button>
+          </span>
+          <Button onClick={() => openAuthModal('login')}>
+            Log In
+          </Button>
+        </>
       )}
 
     </header>

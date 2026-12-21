@@ -2,10 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
 }
 
 .create-post-label {
@@ -18,12 +14,18 @@
   max-width: 300px;
   height: 40px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--color-border);
+  border: none;
   border-radius: var(--radius-pill);
-  background: var(--color-bg);
+  background: var(--color-bg-hover); /* Reddit's grey "Select a community" pill */
   color: var(--color-text);
   font-family: inherit;
   font-size: var(--font-size-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.create-post-select:hover {
+  background: var(--color-bg-hover-strong);
 }
 
 .create-post-error {
@@ -51,12 +53,13 @@
 
 .create-post-tabs {
   display: flex;
+  gap: var(--space-2);
   border-bottom: 1px solid var(--color-border);
 }
 
+/* Reddit: the tabs sit on the left, each as wide as its word. */
 .create-post-tab {
-  flex: 1; /* the tabs share the width equally */
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: none;
   border-bottom: 3px solid transparent;
   background: transparent;
@@ -68,7 +71,7 @@
 }
 
 .create-post-tab:hover {
-  background: var(--color-bg-secondary);
+  color: var(--color-text);
 }
 
 .create-post-tab-active {
@@ -77,8 +80,9 @@
 }
 
 @media (max-width: 767px) {
-  .create-post-form {
-    padding: var(--space-3);
+  .create-post-tab {
+    flex: 1; /* phones: the three tabs share the width */
+    padding: var(--space-3) var(--space-2);
   }
 
   .create-post-select {

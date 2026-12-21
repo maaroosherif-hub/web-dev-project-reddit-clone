@@ -4,6 +4,7 @@ import { getMyCommunities } from '../../api/api.js';
 import { useAuth } from '../../context/authContext.js';
 import { CreateCommunityModal } from '../CreateCommunityModal/CreateCommunityModal.jsx';
 import { Avatar } from '../ui/Avatar/Avatar.jsx';
+import { Icon } from '../ui/Icon/Icon.jsx';
 import './LeftSidebar.css';
 
 // The menu on the left.
@@ -63,16 +64,17 @@ export function LeftSidebar({ isOpen, onClose, communitiesVersion, onCommunityCr
       <aside className={isOpen ? 'left-sidebar left-sidebar-open' : 'left-sidebar'}>
         <nav className="left-sidebar-section">
           {/* "end": only highlighted on exactly "/", not on every page */}
+          {/* Create Post lives in the navbar (+ Create), like on Reddit. */}
           <NavLink to="/" end className={linkClass} onClick={onClose}>
+            <Icon name="home" />
             Home
           </NavLink>
-          <NavLink to="/submit" className={linkClass} onClick={onClose}>
-            Create Post
-          </NavLink>
           <NavLink to="/saved" className={linkClass} onClick={onClose}>
+            <Icon name="bookmark" />
             Saved
           </NavLink>
           <NavLink to="/drafts" className={linkClass} onClick={onClose}>
+            <Icon name="draft" />
             Drafts
           </NavLink>
         </nav>
@@ -88,7 +90,8 @@ export function LeftSidebar({ isOpen, onClose, communitiesVersion, onCommunityCr
               else openAuthModal('login');
             }}
           >
-            + Create Community
+            <Icon name="plus" />
+            Start a community
           </button>
           {!user ? (
             <p className="left-sidebar-empty">Log in to see the communities you joined.</p>
