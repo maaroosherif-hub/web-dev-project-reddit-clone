@@ -94,3 +94,42 @@ export async function getPost(req, res, next) {
     next(err);
   }
 }
+
+// PATCH /api/posts/:id   body: { body: 'the new text' }
+// Only the author, only the body (like Reddit, the title can't change after people reply).
+export async function updatePost(req, res, next) {
+  try {
+    const post = await Post.findById(req.params.id)
+      .populate('community', 'name iconUrl creator')
+      .populate('author', 'username');
+    if (!post) throw httpError(404, 'Post not found');
+
+    // The real lock: hiding the Edit button is only for looks.
+    if (post.author?.id !== req.user.id) {
+      throw httpError(403, 'You can only edit your own posts');
+    }
+    if (post.isDeleted || post.isRemoved) {
+      throw httpError(400, "This post can't be edited");
+    }
+    if (post.type !== 'text') {
+      throw httpError(400, 'Only text posts can be edited');
+    }
+    if (req.body?.title !== undefined) {
+      throw httpError(400, "The title can't be changed");
+    }
+
+    const { body } = req.body ?? {};
+    if (typeof body !== 'string') throw httpError(400, 'Send the new text in "body"');
+
+    // Only mark it "edited" if the text really changed.
+    if (body !== post.body) {
+      post.body = body;
+      post.isEdited = true;
+      await post.save(); // the model's rules run again here (e.g. body at most 40000 characters)
+    }
+
+    res.json(await toPostResponse(post, req.user.id));
+  } catch (err) {
+    next(err);
+  }
+}

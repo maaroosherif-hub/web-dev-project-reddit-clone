@@ -6,9 +6,11 @@ import './PostCard.css';
 //   <PostCard post={post} />        in a list (Team 3's feeds): short body, title links to the post
 //   <PostCard post={post} isFull /> on the post page: the whole body, title is not a link
 // actions: extra buttons for the bottom row (e.g. Save).
+// menu:    the ⋯ options menu in the top corner (Edit, Delete...), or null.
+// editor:  shown INSTEAD of the body while the author edits it, or null.
 //
 // post = the shape the server sends (see postController.js toPostResponse).
-export function PostCard({ post, isFull = false, actions = null }) {
+export function PostCard({ post, isFull = false, actions = null, menu = null, editor = null }) {
   const postUrl = `/r/${post.community.name}/comments/${post.id}`;
   // /api/posts/:id sends the real username. Lists that don't have it yet send only the id,
   // and an author whose account was deleted has neither.
@@ -26,6 +28,7 @@ export function PostCard({ post, isFull = false, actions = null }) {
         <span aria-hidden="true">•</span>
         <time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
         {post.isEdited && <span className="post-card-edited">(edited)</span>}
+        {menu && <div className="post-card-menu">{menu}</div>}
       </header>
 
       {isFull ? (
@@ -36,11 +39,12 @@ export function PostCard({ post, isFull = false, actions = null }) {
         </h2>
       )}
 
-      {post.body && (
+      {editor ??
+        (post.body && (
         <p className={isFull ? 'post-card-body' : 'post-card-body post-card-body-short'}>
           {post.body}
         </p>
-      )}
+      ))}
 
       <footer className="post-card-footer">
         {/* Team 3 replaces this with their VoteButtons. */}

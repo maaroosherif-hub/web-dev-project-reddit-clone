@@ -161,6 +161,14 @@ export function getPost(postId) {
   return request(`/api/posts/${encodeURIComponent(postId)}`);
 }
 
+// Edit your own text post. Only the body can change. Returns the updated post.
+export function updatePost(postId, body) {
+  return request(`/api/posts/${encodeURIComponent(postId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ body }),
+  });
+}
+
 // ---- Saved posts (Taher's endpoints) ----
 
 // My saved posts, the last one I saved first: { posts, page, hasMore } (10 per page)

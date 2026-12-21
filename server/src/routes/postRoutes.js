@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
-import { createPost, getPost } from '../controllers/postController.js';
+import { createPost, getPost, updatePost } from '../controllers/postController.js';
 
 const router = Router();
 
@@ -9,5 +9,6 @@ const router = Router();
 //   optionalAuth = guests allowed too, req.user is null for them (reading)
 router.post('/', requireAuth, createPost); // POST /api/posts      create a post
 router.get('/:id', optionalAuth, getPost); // GET  /api/posts/:id  one post
+router.patch('/:id', requireAuth, updatePost); // PATCH /api/posts/:id  edit the body
 
 export default router;
