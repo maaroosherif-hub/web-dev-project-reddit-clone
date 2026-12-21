@@ -5,12 +5,13 @@ import { Input } from '../../components/ui/Input/Input.jsx';
 import { TextArea } from '../../components/ui/Input/TextArea.jsx';
 import { Button } from '../../components/ui/Button/Button.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
-import { createPost, getMyCommunities } from '../../api/api.js';
+import { ImagePicker } from '../../components/posts/ImagePicker/ImagePicker.jsx';
+import { createImagePost, createPost, getMyCommunities } from '../../api/api.js';
 import { useAuth } from '../../context/authContext.js';
 import './CreatePostPage.css';
 
 // /submit (or /submit?community=webdev to preselect a community).
-// Slice 1: text posts only. Image and Link tabs come in slices 3 and 4.
+// Text and Image tabs (slice 3). The Link tab comes in slice 4.
 export function CreatePostPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -22,6 +23,8 @@ export function CreatePostPage() {
   const [loadError, setLoadError] = useState('');
 
   // The form. The page remembers what is typed (controlled inputs).
+  const [postType, setPostType] = useState('text'); // which tab: 'text' | 'image'
+  const [file, setFile] = useState(null); // the picked image (Image tab)
   const [community, setCommunity] = useState('');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -57,11 +60,18 @@ export function CreatePostPage() {
       setError('Title is required');
       return;
     }
+    if (postType === 'image' && !file) {
+      setError('Choose an image');
+      return;
+    }
 
     setError('');
     setIsSubmitting(true); // the button shows a spinner and can't be clicked twice
     try {
-      const post = await createPost({ community, title, body });
+      const post =
+        postType === 'image'
+          ? await createImagePost({ community, title, body, file })
+          : await createPost({ community, title, body });
       // Success: go to the new post's page.
       navigate(`/r/${post.community.name}/comments/${post.id}`);
     } catch (err) {
@@ -113,6 +123,27 @@ export function CreatePostPage() {
       <h1>Create a post</h1>
 
       <form className="create-post-form" onSubmit={handleSubmit}>
+        {/* The tabs. Switching keeps what you typed; only the Image tab sends the picked file. */}
+        <div className="create-post-tabs" role="group" aria-label="Post type">
+          {[
+            ['text', 'Text'],
+            ['image', 'Image'],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={postType === value ? 'create-post-tab create-post-tab-active' : 'create-post-tab'}
+              aria-pressed={postType === value}
+              onClick={() => {
+                setPostType(value);
+                setError('');
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <label className="create-post-label" htmlFor="create-post-community">
           Community
         </label>
@@ -137,12 +168,15 @@ export function CreatePostPage() {
           placeholder="An interesting title"
         />
 
+        {postType === 'image' && <ImagePicker file={file} onChange={setFile} onError={setError} />}
+
         <TextArea
-          label="Body (optional)"
+          label={postType === 'image' ? 'Caption (optional)' : 'Body (optional)'}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           maxLength={40000}
           placeholder="Text"
+          rows={postType === 'image' ? 3 : 6}
         />
 
         {error && <p className="create-post-error">{error}</p>}

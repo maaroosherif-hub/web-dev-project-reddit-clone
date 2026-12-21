@@ -66,7 +66,8 @@ export function PostPage() {
   // The ⋯ menu's options. The server decides canEdit / canDelete / canModerate
   // (it knows who you are) and checks again on every action: this only hides buttons.
   const menuItems = [];
-  if (post.canEdit && post.type === 'text') {
+  // Text and image posts can edit their text (not the title or the image).
+  if (post.canEdit && (post.type === 'text' || post.type === 'image')) {
     menuItems.push({ label: 'Edit', onClick: () => setIsEditing(true) });
   }
   if (post.canDelete) {

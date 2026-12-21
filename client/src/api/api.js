@@ -156,6 +156,19 @@ export function createPost(data) {
   return request('/api/posts', { method: 'POST', body: JSON.stringify(data) });
 }
 
+// Create an image post. data = { community, title, body, file } (file = the picked image).
+// Files can't go in JSON, so we send FORM DATA (multipart/form-data): one part per field.
+// request() sees FormData and lets the browser set the right Content-Type itself.
+export function createImagePost({ community, title, body, file }) {
+  const form = new FormData();
+  form.append('type', 'image');
+  form.append('community', community);
+  form.append('title', title);
+  form.append('body', body);
+  form.append('image', file); // the server's multer reads the field called "image"
+  return request('/api/posts', { method: 'POST', body: form });
+}
+
 // One post by its id, with canEdit / canModerate for the current user.
 export function getPost(postId) {
   return request(`/api/posts/${encodeURIComponent(postId)}`);
