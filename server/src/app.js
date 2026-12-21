@@ -6,6 +6,7 @@ import communityRoutes from './routes/communityRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import voteRoutes from './routes/voteRoutes.js';
+import feedRoutes from './routes/feedRoutes.js';
 import savedPostRoutes from './routes/savedPostRoutes.js';
 
 const app = express();
@@ -25,6 +26,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api', commentRoutes);
 app.use('/api/communities', communityRoutes);
 app.use('/api', voteRoutes);
+app.use('/api', feedRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/saved', savedPostRoutes);
 
