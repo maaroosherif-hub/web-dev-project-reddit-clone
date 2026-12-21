@@ -335,6 +335,12 @@ export function searchMedia(query, signal) {
     { signal }
   );
 }
+export function searchComments(query, signal) {
+  return request(
+    `/api/search/comments?q=${encodeURIComponent(query)}`,
+    { signal }
+  );
+}
 
 // ---- AI endpoints (Etribby) ----
 
