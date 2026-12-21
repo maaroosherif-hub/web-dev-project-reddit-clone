@@ -4,6 +4,7 @@ import { httpError } from '../utils/httpError.js';
 import { canModerate, isBanned } from '../utils/moderation.js';
 import { detectImageType } from '../middleware/uploadImage.js';
 import { deleteImage, isCloudinaryReady, uploadImage } from '../config/cloudinary.js';
+import { cleanLinkUrl } from '../utils/linkUrl.js';
 
 // Turns a post from the database into the shape the website expects.
 // userId = who is asking, so we can tell them what THEY may do with it.
@@ -57,17 +58,24 @@ async function toPostResponse(post, userId) {
 
 // POST /api/posts
 //   Text post:  JSON      { community: 'webdev', title, body }
+//   Link post:  JSON      { type: 'link', community, title, url }
 //   Image post: form-data { type: 'image', community, title, body?, image: <file> }
 //               (uploadPostImage in the route has already put the file in req.file)
 export async function createPost(req, res, next) {
   try {
-    const { community: communityName, title, body, type = 'text' } = req.body ?? {};
+    const { community: communityName, title, body, url, type = 'text' } = req.body ?? {};
 
-    // Link posts come in slice 4.
-    if (type !== 'text' && type !== 'image') {
-      throw httpError(400, 'Only text and image posts are supported for now');
+    if (!['text', 'image', 'link'].includes(type)) {
+      throw httpError(400, 'Type must be text, image or link');
     }
-    if (type === 'text' && req.file) throw httpError(400, 'Text posts cannot have an image');
+    if (type !== 'image' && req.file) throw httpError(400, 'Only image posts can have an image');
+
+    // Link posts: the link IS the post (like Reddit, no text under it).
+    let linkUrl = '';
+    if (type === 'link') {
+      if (body && String(body).trim()) throw httpError(400, 'Link posts cannot have text');
+      linkUrl = cleanLinkUrl(url); // 400 if it isn't a safe http(s) link
+    }
     if (!communityName) throw httpError(400, 'Pick a community');
 
     const community = await Community.findOne({ name: String(communityName).toLowerCase() });
@@ -79,7 +87,14 @@ export async function createPost(req, res, next) {
 
     // The author comes from the login, NEVER from the form:
     // otherwise anyone could post "as" someone else.
-    const post = new Post({ type, title, body, community: community.id, author: req.user.id });
+    const post = new Post({
+      type,
+      title,
+      body: type === 'link' ? '' : body,
+      url: linkUrl,
+      community: community.id,
+      author: req.user.id,
+    });
 
     // Check every rule (title required, lengths...) BEFORE uploading anything,
     // so a bad form never leaves an image in Cloudinary.
