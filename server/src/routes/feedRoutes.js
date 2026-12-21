@@ -1,15 +1,11 @@
 import express from 'express';
-import { devAuth } from '../middleware/devAuth.js';
+import { optionalAuth } from '../middleware/auth.js';
 import { getFeed } from '../controllers/feedController.js';
 
 const router = express.Router();
 
-// Like devAuth, but a missing user is fine: the feed is readable logged out.
-// If devAuth fails, we ignore the error and carry on without req.user.
-function optionalAuth(req, res, next) {
-  devAuth(req, res, () => next());
-}
-
+// The feed is readable logged out. optionalAuth (Team 2) sets req.user to null for guests,
+// and getFeed already handles that: all communities, and no userVote.
 router.get('/feed', optionalAuth, getFeed);
 
 export default router;
