@@ -7,7 +7,8 @@ The app can run in 3 ways. You only need the first one to work on features.
 | Normal dev | `npm run dev` (client and server) | localhost:5173 | writing code |
 | Docker Compose | `docker compose up --build` | localhost:8080 | running everything with one command |
 | Kubernetes (kind) | see below | localhost:8081 | load balancing, self-healing, autoscaling |
-| Kubernetes on AWS (EKS) | see "Live on AWS (EKS)" | a public AWS address | the live site |
+| Kubernetes on AWS (EKS) | see "Live on AWS (EKS)" | a public AWS address | real cluster (waits on the EC2 limit) |
+| Kubernetes on AWS Lightsail (k3s) | see "Live on AWS Lightsail (k3s)" | http://<static IP> | the live site |
 
 Nothing here changes how the app works on your laptop. These are extra files only.
 
@@ -391,6 +392,152 @@ aws ec2 describe-addresses --region $REGION --query 'Addresses[].PublicIp'
 Also look at **CloudFormation** in the console: the `eksctl-reddit-*` stacks should be gone.
 If `eksctl delete` fails, it's usually a leftover load balancer or security group: delete it in the
 EC2 console and run the delete again.
+
+## Live on AWS Lightsail (k3s)
+
+What we actually run live. A brand new AWS account starts with an EC2 limit of 0 vCPUs
+("Running On-Demand Standard instances"), so the EKS node groups above could not start a single
+server ("You've reached your quota for maximum Fleet Requests"). Raising it needs a support case,
+which can take a day. **Lightsail** is AWS's simple server service and has its own limits, so it
+works right away. On it we run **k3s**: a small but complete Kubernetes (same kubectl, pods,
+Services, autoscaler). The manifests are the same `k8s/overlays/aws`, nothing in the repo changes.
+
+```
+Browser → http://<static IP> (port 80)
+  → k3s ServiceLB (serves the "client" Service, type LoadBalancer, on the server's own IP)
+  → one of the website pods (nginx) → /api and /socket.io → Service "server" → MongoDB Atlas
+```
+
+One server (`medium_3_0`: 2 vCPU, 4 GB, $24/month, about **$1.60 for 2 days**). The static IP is
+free while it's attached. ECR storage for the images is a few cents.
+
+Run everything from the repo root, in **one terminal** (the exports only live in that terminal).
+
+### 1. Exports
+
+```bash
+export REGION=eu-central-1
+export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+export REGISTRY=$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com
+export TAG=$(git rev-parse --short HEAD)
+export MYIP=$(curl -s https://checkip.amazonaws.com)
+echo $REGISTRY $TAG $MYIP
+```
+
+### 2. Server, static IP and firewall
+
+```bash
+aws lightsail create-instances --region $REGION --instance-names reddit-k3s \
+  --availability-zone ${REGION}a --blueprint-id ubuntu_24_04 --bundle-id medium_3_0
+aws lightsail allocate-static-ip --region $REGION --static-ip-name reddit-ip
+aws lightsail attach-static-ip --region $REGION --static-ip-name reddit-ip --instance-name reddit-k3s
+export IP=$(aws lightsail get-static-ip --region $REGION --static-ip-name reddit-ip --query staticIp.ipAddress --output text)
+echo $IP
+```
+
+Open 80 for everyone, 6443 (the Kubernetes API) only for your own IP, keep 22 for SSH:
+
+```bash
+aws lightsail put-instance-public-ports --region $REGION --instance-name reddit-k3s --port-infos \
+  fromPort=22,toPort=22,protocol=tcp \
+  fromPort=80,toPort=80,protocol=tcp \
+  "fromPort=6443,toPort=6443,protocol=tcp,cidrs=$MYIP/32"
+```
+
+If your home IP changes, run that command again with the new `MYIP`.
+
+### 3. Install k3s
+
+The SSH key is Lightsail's default key for the region:
+
+```bash
+aws lightsail download-default-key-pair --region $REGION --query privateKeyBase64 --output text > ~/.ssh/lightsail-$REGION.pem
+chmod 600 ~/.ssh/lightsail-$REGION.pem
+ssh -i ~/.ssh/lightsail-$REGION.pem -o StrictHostKeyChecking=accept-new ubuntu@$IP \
+  "curl -sfL https://get.k3s.io | sh -s - --write-kubeconfig-mode 644 --tls-san $IP --disable traefik"
+```
+
+- `--tls-san $IP`: the API certificate also accepts the public IP, so kubectl works from the Mac.
+- `--disable traefik`: k3s ships its own Ingress (Traefik) which would take port 80. We don't use
+  an Ingress here, our website Service takes port 80 itself.
+
+Copy the kubeconfig to the Mac, pointing at the public IP. A separate file, so the kind/EKS
+contexts in `~/.kube/config` stay untouched:
+
+```bash
+ssh -i ~/.ssh/lightsail-$REGION.pem ubuntu@$IP cat /etc/rancher/k3s/k3s.yaml | sed "s/127.0.0.1/$IP/" > ~/.kube/k3s-reddit.yaml
+export KUBECONFIG=~/.kube/k3s-reddit.yaml
+kubectl get nodes        # 1 node, Ready
+```
+
+### 4. Images
+
+Same as EKS step 3: build with the commit as tag and push to ECR (create the repositories once).
+
+```bash
+aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $REGISTRY
+docker build --platform linux/amd64 -t $REGISTRY/reddit-server:$TAG ./server
+docker build --platform linux/amd64 -t $REGISTRY/reddit-client:$TAG ./client
+docker push $REGISTRY/reddit-server:$TAG
+docker push $REGISTRY/reddit-client:$TAG
+```
+
+### 5. Secrets
+
+The app secret from `server/.env`, plus a pull secret for ECR. EKS nodes pull from ECR with
+their IAM role; a Lightsail server has none, so k3s needs the ECR login as a secret:
+
+```bash
+kubectl apply -f k8s/base/namespace.yaml
+kubectl create secret generic server-secrets -n reddit \
+  --from-env-file=<(grep -E '^(MONGODB_URI|JWT_SECRET|CLOUDINARY_URL|OPENAI_API_KEY)=' server/.env)
+kubectl create secret docker-registry ecr -n reddit --docker-server=$REGISTRY \
+  --docker-username=AWS --docker-password=$(aws ecr get-login-password --region $REGION)
+kubectl patch serviceaccount default -n reddit -p '{"imagePullSecrets":[{"name":"ecr"}]}'
+```
+
+The ECR password lasts **12 hours**. That's fine: the pods use `imagePullPolicy: IfNotPresent`,
+so once pulled the images stay on the server. For a new release later, recreate the `ecr` secret
+first (`kubectl delete secret ecr -n reddit`, then the create line again).
+
+Atlas → Network Access must allow `$IP` (or `0.0.0.0/0`).
+
+### 6. Deploy and open
+
+Exactly the EKS command:
+
+```bash
+kubectl kustomize k8s/overlays/aws \
+  | sed "s/ACCOUNT_ID/$ACCOUNT_ID/g; s/REGION/$REGION/g; s/IMAGE_TAG/$TAG/g" \
+  | kubectl apply -f -
+kubectl rollout status deployment/server -n reddit
+kubectl rollout status deployment/client -n reddit
+kubectl patch configmap server-config -n reddit -p "{\"data\":{\"CLIENT_URL\":\"http://$IP\"}}"
+kubectl rollout restart deployment/server -n reddit
+```
+
+Check it:
+
+```bash
+kubectl get pods,svc,hpa -n reddit     # client Service EXTERNAL-IP = the server's IP
+curl -sI http://$IP | head -1          # HTTP/1.1 200 OK
+```
+
+Open `http://<IP>` in the browser. The demos from the EKS section work the same here
+(`kubectl delete pod`, `kubectl top pods`: k3s ships metrics-server).
+
+### Tear down
+
+```bash
+aws lightsail delete-instance --region $REGION --instance-name reddit-k3s
+aws lightsail release-static-ip --region $REGION --static-ip-name reddit-ip
+aws ecr delete-repository --repository-name reddit-server --force --region $REGION
+aws ecr delete-repository --repository-name reddit-client --force --region $REGION
+```
+
+A static IP that is **not attached** to a server is billed, so release it too. Then check
+`aws lightsail get-instances --region $REGION` and `aws lightsail get-static-ips --region $REGION`
+are empty.
 
 ## Problems we hit
 
