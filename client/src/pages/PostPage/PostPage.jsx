@@ -6,11 +6,13 @@ import { CommentSection } from '../../components/Comments/CommentSection.jsx';
 import { SaveButton } from '../../components/SaveButton/SaveButton.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
 import { getPost } from '../../api/api.js';
+import { useAuth } from '../../context/authContext.js';
 import './PostPage.css';
 
 // /r/:name/comments/:postId — one post, with its comments under it (Baher).
 export function PostPage() {
   const { postId } = useParams();
+  const { user } = useAuth(); // who is logged in (null for a guest)
 
   const [post, setPost] = useState(null);
   const [error, setError] = useState('');
@@ -52,13 +54,9 @@ export function PostPage() {
     <PageLayout>
       <PostCard post={post} isFull actions={<SaveButton postId={post.id} />} />
 
-      {/* Baher's comments. currentUser comes from Team 2's login later. */}
+      {/* Baher's comments. A guest (user = null) can read them but not write. */}
       <div className="post-page-comments">
-        <CommentSection
-          postId={post.id}
-          currentUser={{ id: post.viewerId, username: null }}
-          isModerator={post.canModerate}
-        />
+        <CommentSection postId={post.id} currentUser={user} isModerator={post.canModerate} />
       </div>
     </PageLayout>
   );

@@ -5,8 +5,14 @@ import { canModerate, isBanned } from '../utils/moderation.js';
 
 // Turns a post from the database into the shape the website expects.
 // userId = who is asking, so we can tell them what THEY may do with it.
+// userId is null for a guest (not logged in).
+// post.author must be populated with the username (see createPost and getPost).
 async function toPostResponse(post, userId) {
-  const isAuthor = post.author.toString() === userId.toString();
+  // populate() turns post.author from an id into { id, username }.
+  // If that account no longer exists, populate() gives null.
+  const author = post.author ? { id: post.author.id, username: post.author.username } : null;
+  // A guest is never the author.
+  const isAuthor = Boolean(userId) && author?.id === userId.toString();
 
   return {
     id: post.id,
@@ -21,8 +27,8 @@ async function toPostResponse(post, userId) {
       name: post.community.name,
       iconUrl: post.community.iconUrl,
     },
-    // Team 2's User model will fill in the username; until then only the id.
-    author: { id: post.author.toString(), username: null },
+    // null author = the account was deleted; PostCard shows "[deleted]".
+    author: author ?? { id: null, username: null },
     score: post.score,
     commentCount: post.commentCount,
     isEdited: post.isEdited,
@@ -31,8 +37,6 @@ async function toPostResponse(post, userId) {
     // What the person asking may do (used for the buttons in slice 2).
     // The server checks again on every action: these only show/hide buttons.
     canEdit: isAuthor,
-    // TEMPORARY until Team 2's login: tells the page who the server thinks you are.
-    viewerId: userId.toString(),
     canModerate: await canModerate(userId, post.community),
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
@@ -65,8 +69,10 @@ export async function createPost(req, res, next) {
       author: req.user.id,
     });
 
-    // Fill in the community's name and icon for the answer.
+    // Fill in the community's name and icon, and the author's username, for the answer.
+    // Only 'username' from the author: never send their email.
     await post.populate('community', 'name iconUrl creator');
+    await post.populate('author', 'username');
     res.status(201).json(await toPostResponse(post, req.user.id));
   } catch (err) {
     next(err); // validation errors (missing title...) become 400 in app.js
@@ -77,10 +83,13 @@ export async function createPost(req, res, next) {
 export async function getPost(req, res, next) {
   try {
     // An id that isn't a valid MongoDB id becomes a 400 in app.js (CastError).
-    const post = await Post.findById(req.params.id).populate('community', 'name iconUrl creator');
+    const post = await Post.findById(req.params.id)
+      .populate('community', 'name iconUrl creator')
+      .populate('author', 'username'); // only the username, never the email
     if (!post) throw httpError(404, 'Post not found');
 
-    res.json(await toPostResponse(post, req.user.id));
+    // req.user is null for a guest (optionalAuth), so ?. avoids a crash.
+    res.json(await toPostResponse(post, req.user?.id));
   } catch (err) {
     next(err);
   }

@@ -10,8 +10,10 @@ import './PostCard.css';
 // post = the shape the server sends (see postController.js toPostResponse).
 export function PostCard({ post, isFull = false, actions = null }) {
   const postUrl = `/r/${post.community.name}/comments/${post.id}`;
-  // Until Team 2's User model exists the server only knows the author's id.
-  const authorName = post.author.username || `user_${post.author.id.slice(-4)}`;
+  // /api/posts/:id sends the real username. Lists that don't have it yet send only the id,
+  // and an author whose account was deleted has neither.
+  const authorName =
+    post.author.username || (post.author.id ? `user_${post.author.id.slice(-4)}` : '[deleted]');
 
   return (
     <article className={isFull ? 'post-card post-card-full' : 'post-card'}>
