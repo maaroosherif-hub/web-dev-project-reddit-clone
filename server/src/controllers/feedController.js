@@ -35,7 +35,8 @@ export async function getFeed(req, res, next) {
       .sort(order)
       .skip((page - 1) * limit)
       .limit(limit + 1)
-      .populate('community', 'name iconUrl');
+      .populate('community', 'name iconUrl')
+      .populate('author', 'username');
 
     const hasMore = found.length > limit;
     const posts = found

@@ -158,7 +158,8 @@ export async function getCommunityPosts(req, res, next) {
     const found = await Post.find({ community: community.id, isDeleted: false, isRemoved: false })
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * POSTS_PER_PAGE)
-      .limit(POSTS_PER_PAGE + 1);
+      .limit(POSTS_PER_PAGE + 1)
+      .populate('author', 'username');
 
     const pagePosts = found.slice(0, POSTS_PER_PAGE);
 
