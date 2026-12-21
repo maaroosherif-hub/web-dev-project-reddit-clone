@@ -74,6 +74,9 @@ const commentSchema = new mongoose.Schema(
 // Loading a thread = "find every comment of post X, ordered by path".
 // This index makes that query fast instead of scanning the whole collection.
 commentSchema.index({ postId: 1, path: 1 });
+// The profile page's Comments tab (Team 2): "this user's comments, newest first".
+// Without it, MongoDB would read every comment to find one user's.
+commentSchema.index({ author: 1, createdAt: -1 });
 
 // Turn the schema into a model. MongoDB stores the documents in a collection
 // called "comments" (Mongoose makes the name lowercase and plural).

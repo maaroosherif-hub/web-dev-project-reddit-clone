@@ -9,6 +9,7 @@ import {
   approveComment,
   voteComment,
 } from '../../api/api.js';
+import { useRequireLogin } from '../../context/authContext.js';
 import { buildCommentTree } from '../../utils/buildCommentTree.js';
 import { applyVote } from '../../utils/applyVote.js';
 import { mergeReplies, countAllComments } from '../../utils/mergeReplies.js';
@@ -27,7 +28,11 @@ import './Comments.css';
 //   postId       which post's comments to show
 //   currentUser  { id, username } or null when logged out
 //   isModerator  true if the viewer moderates this post's community
-export function CommentSection({ postId, currentUser, isModerator = false }) {
+//   isClosed     true for a deleted or removed post: comments stay readable,
+//                but there is no comment box, Reply or Edit (the server refuses them)
+export function CommentSection({ postId, currentUser, isModerator = false, isClosed = false }) {
+  // Team 2's helper: logged in → runs the action; logged out → opens the Log In popup.
+  const requireLogin = useRequireLogin();
   const [comments, setComments] = useState([]);
   const [sort, setSort] = useState('best');
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'error'
@@ -101,15 +106,20 @@ export function CommentSection({ postId, currentUser, isModerator = false }) {
     },
   };
 
-  const viewer = { currentUser, isModerator };
+  const viewer = { currentUser, isModerator, isClosed, requireLogin };
   const total = countAllComments(comments); // includes replies not loaded yet
 
   return (
     <section className="comment-section" aria-label="Comments">
-      {currentUser ? (
+      {isClosed ? (
+        <p className="comment-closed-note">This post no longer accepts new comments.</p>
+      ) : currentUser ? (
         <CommentForm placeholder="Join the conversation" onSubmit={(body) => actions.onReply(body, null)} />
       ) : (
-        <p className="comment-login-hint">Log in to join the conversation.</p>
+        // Logged out, Reddit still shows the box; clicking it opens the Log In popup.
+        <button type="button" className="comment-login-box" onClick={() => requireLogin(() => {})}>
+          Join the conversation
+        </button>
       )}
 
       <div className="comment-toolbar">
