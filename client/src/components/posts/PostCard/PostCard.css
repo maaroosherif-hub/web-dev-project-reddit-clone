@@ -83,6 +83,37 @@
   max-height: 400px;
 }
 
+/* Link posts: a box with the site's name and the (shortened) address. */
+.post-card-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0; /* lets the long address shrink instead of widening the card */
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-link);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+
+.post-card-link:hover {
+  border-color: var(--color-text-secondary);
+}
+
+.post-card-link-domain {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.post-card-link-url {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis; /* a long address ends with "..." on one line */
+  white-space: nowrap;
+}
+
 /* In lists: show at most 3 lines of the body. */
 .post-card-body-short {
   display: -webkit-box;

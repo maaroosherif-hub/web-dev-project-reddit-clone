@@ -32,6 +32,15 @@
   font-size: var(--font-size-md);
 }
 
+.create-post-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-secondary);
+  font-size: var(--font-size-sm);
+}
+
 .create-post-actions {
   display: flex;
   justify-content: flex-end;

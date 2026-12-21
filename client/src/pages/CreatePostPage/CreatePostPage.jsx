@@ -8,10 +8,11 @@ import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
 import { ImagePicker } from '../../components/posts/ImagePicker/ImagePicker.jsx';
 import { createImagePost, createPost, getMyCommunities } from '../../api/api.js';
 import { useAuth } from '../../context/authContext.js';
+import { safeHttpUrl } from '../../utils/safeLink.js';
 import './CreatePostPage.css';
 
 // /submit (or /submit?community=webdev to preselect a community).
-// Text and Image tabs (slice 3). The Link tab comes in slice 4.
+// Text, Image (slice 3) and Link (slice 4) tabs.
 export function CreatePostPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -27,6 +28,7 @@ export function CreatePostPage() {
   const [file, setFile] = useState(null); // the picked image (Image tab)
   const [community, setCommunity] = useState('');
   const [title, setTitle] = useState('');
+  const [url, setUrl] = useState(''); // the link (Link tab)
   const [body, setBody] = useState('');
 
   const [error, setError] = useState('');
@@ -64,6 +66,10 @@ export function CreatePostPage() {
       setError('Choose an image');
       return;
     }
+    if (postType === 'link' && !safeHttpUrl(url.trim())) {
+      setError('Paste a link that starts with https:// or http://');
+      return;
+    }
 
     setError('');
     setIsSubmitting(true); // the button shows a spinner and can't be clicked twice
@@ -71,7 +77,14 @@ export function CreatePostPage() {
       const post =
         postType === 'image'
           ? await createImagePost({ community, title, body, file })
-          : await createPost({ community, title, body });
+          : postType === 'link'
+            ? await createPost({
+                type: 'link',
+                community,
+                title,
+                url: url.trim(),
+              })
+            : await createPost({ community, title, body });
       // Success: go to the new post's page.
       navigate(`/r/${post.community.name}/comments/${post.id}`);
     } catch (err) {
@@ -123,16 +136,19 @@ export function CreatePostPage() {
       <h1>Create a post</h1>
 
       <form className="create-post-form" onSubmit={handleSubmit}>
-        {/* The tabs. Switching keeps what you typed; only the Image tab sends the picked file. */}
+        {/* The tabs. Switching keeps what you typed; only the chosen tab's fields are sent. */}
         <div className="create-post-tabs" role="group" aria-label="Post type">
           {[
             ['text', 'Text'],
             ['image', 'Image'],
+            ['link', 'Link'],
           ].map(([value, label]) => (
             <button
               key={value}
               type="button"
-              className={postType === value ? 'create-post-tab create-post-tab-active' : 'create-post-tab'}
+              className={
+                postType === value ? 'create-post-tab create-post-tab-active' : 'create-post-tab'
+              }
               aria-pressed={postType === value}
               onClick={() => {
                 setPostType(value);
@@ -170,14 +186,43 @@ export function CreatePostPage() {
 
         {postType === 'image' && <ImagePicker file={file} onChange={setFile} onError={setError} />}
 
-        <TextArea
-          label={postType === 'image' ? 'Caption (optional)' : 'Body (optional)'}
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          maxLength={40000}
-          placeholder="Text"
-          rows={postType === 'image' ? 3 : 6}
-        />
+        {/* A post is ONE type (like Reddit): only this tab's fields are sent.
+            If something from another tab is waiting, say it won't be posted. */}
+        {postType !== 'image' && file && (
+          <p className="create-post-note">
+            Your picked image won't be posted: a post is either text, an image or a link. Go back to
+            the Image tab to post it.
+          </p>
+        )}
+        {postType !== 'link' && url.trim() && (
+          <p className="create-post-note">
+            Your link won't be posted: a post is either text, an image or a link. Go back to the
+            Link tab to post it.
+          </p>
+        )}
+
+        {postType === 'link' && (
+          <Input
+            label="Link"
+            type="url"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            maxLength={2000}
+            placeholder="https://example.com/article"
+          />
+        )}
+
+        {/* Link posts have no text under them, like on Reddit. */}
+        {postType !== 'link' && (
+          <TextArea
+            label={postType === 'image' ? 'Caption (optional)' : 'Body (optional)'}
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            maxLength={40000}
+            placeholder="Text"
+            rows={postType === 'image' ? 3 : 6}
+          />
+        )}
 
         {error && <p className="create-post-error">{error}</p>}
 
