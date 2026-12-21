@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getCommunityPosts, removeCommunityPost } from '../../api/api.js';
 import { PostCard } from '../posts/PostCard/PostCard.jsx';
+import { SaveButton } from '../SaveButton/SaveButton.jsx';
 import { Button } from '../ui/Button/Button.jsx';
 import { Spinner } from '../ui/Spinner/Spinner.jsx';
 import './CommunityPosts.css';
@@ -80,7 +81,7 @@ export function CommunityPosts({ community }) {
 
       {posts.map((post) => (
         <div key={post.id}>
-          <PostCard post={post} />
+          <PostCard post={post} actions={<SaveButton postId={post.id} isSaved={post.isSaved} />} />
           {isModerator && (
             <Button
               variant="ghost"
