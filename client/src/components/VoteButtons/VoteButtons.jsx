@@ -1,8 +1,9 @@
 import './VoteButtons.css';
 
-export function VoteButtons({ score, userVote, onVote}) {
+// direction: 'column' (▲ score ▼ stacked) or 'row' (side by side, in a post's bottom bar)
+export function VoteButtons({ score, userVote, onVote, direction = 'column' }) {
     return (
-        <div className="vote-buttons">
+        <div className={direction === 'row' ? 'vote-buttons vote-buttons-row' : 'vote-buttons'}>
             <button 
                 type="button"
                 className={`vote-buttons-arrow ${userVote ===1 ? `vote-buttons-up` : ""}`}

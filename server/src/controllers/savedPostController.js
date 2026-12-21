@@ -2,6 +2,7 @@ import Post from '../models/Post.js';
 import SavedPost from '../models/SavedPost.js';
 import { httpError } from '../utils/httpError.js';
 import { toPostListItem } from '../utils/postListItem.js';
+import { attachUserVotes } from '../utils/attachUserVotes.js';
 
 const POSTS_PER_PAGE = 10;
 
@@ -25,7 +26,7 @@ export async function getSavedPosts(req, res, next) {
       .filter((post) => post && post.community && !post.isDeleted && !post.isRemoved)
       .map((post) => ({ ...toPostListItem(post, post.community), isSaved: true }));
 
-    res.json({ posts, page, hasMore: saved.length > POSTS_PER_PAGE });
+    res.json({ posts: await attachUserVotes(posts, req.user.id), page, hasMore: saved.length > POSTS_PER_PAGE });
   } catch (err) {
     next(err);
   }

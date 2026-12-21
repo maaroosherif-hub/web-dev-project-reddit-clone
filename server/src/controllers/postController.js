@@ -5,6 +5,7 @@ import { canModerate, isBanned } from '../utils/moderation.js';
 import { detectImageType } from '../middleware/uploadImage.js';
 import { deleteImage, isCloudinaryReady, uploadImage } from '../config/cloudinary.js';
 import { cleanLinkUrl } from '../utils/linkUrl.js';
+import { attachUserVotes } from '../utils/attachUserVotes.js';
 
 // Turns a post from the database into the shape the website expects.
 // userId = who is asking, so we can tell them what THEY may do with it.
@@ -153,7 +154,9 @@ export async function getPost(req, res, next) {
     if (!post) throw httpError(404, 'Post not found');
 
     // req.user is null for a guest (optionalAuth), so ?. avoids a crash.
-    res.json(await toPostResponse(post, req.user?.id));
+    // attachUserVotes adds userVote (1, -1 or null) for the vote buttons.
+    const [withVote] = await attachUserVotes([await toPostResponse(post, req.user?.id)], req.user?.id);
+    res.json(withVote);
   } catch (err) {
     next(err);
   }

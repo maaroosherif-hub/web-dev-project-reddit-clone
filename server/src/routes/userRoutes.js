@@ -19,7 +19,7 @@ router.patch('/me/password', requireAuth, changePassword);
 // Anyone's public profile. optionalAuth = works logged out, but if you ARE
 // logged in it knows who you are (for isMe).
 router.get('/:username', optionalAuth, getProfile);
-router.get('/:username/posts', getUserPosts);
+router.get('/:username/posts', optionalAuth, getUserPosts); // optionalAuth: to send your votes
 router.get('/:username/comments', getUserComments);
 
 export default router;
