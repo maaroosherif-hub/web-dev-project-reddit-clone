@@ -16,6 +16,9 @@ erDiagram
     USER ||--o{ POST : writes
     USER ||--o{ DRAFT : "keeps (private)"
     COMMUNITY |o--o{ DRAFT : "meant for"
+    USER }|--o{ CONVERSATION : "chats in (2 users)"
+    CONVERSATION ||--o{ MESSAGE : contains
+    USER ||--o{ MESSAGE : sends
 
     COMMUNITY {
         ObjectId _id PK
@@ -87,6 +90,25 @@ erDiagram
         date createdAt "when it was saved"
         date updatedAt
     }
+
+    CONVERSATION {
+        ObjectId _id PK
+        ObjectId[] participants FK "exactly 2 Users"
+        string key UK "the 2 user ids, sorted, joined by :"
+        object lastMessage "body, sender, createdAt (copy for the inbox)"
+        date createdAt
+        date updatedAt "moves on every new message"
+    }
+
+    MESSAGE {
+        ObjectId _id PK
+        ObjectId conversation FK "Conversation"
+        ObjectId sender FK "User"
+        string body "required, max 2000"
+        date readAt "empty until the other user reads it"
+        date createdAt
+        date updatedAt
+    }
 ```
 
 ## Communities and saved posts (Taher)
@@ -107,6 +129,21 @@ erDiagram
 | Ban | `community` | lists the bans |
 | SavedPost | `user` + `post` (unique) | a user saves a post only once; "did I save it?" |
 | SavedPost | `user` + `createdAt` | my saved posts, newest first |
+
+## Chat (Taher)
+
+- **Conversation** is a chat between exactly 2 users (`participants`). `key` is the two user ids sorted and joined (`"<smaller id>:<bigger id>"`), and it's unique, so two people can only ever have one chat, even if both press Message at the same moment.
+- **Message** is one message: `conversation`, `sender`, `body` (max 2000), and `readAt` (empty until the other person opens the chat).
+- `lastMessage` (body, sender, time) is copied onto the conversation when a message is sent, so the inbox doesn't read the messages collection for every chat. Sending also moves the conversation's `updatedAt`, which keeps the inbox sorted.
+- Unread = messages in my chats, not sent by me, with no `readAt`. It's counted when asked, not stored, so it can't get out of sync.
+- Messages are paged by `_id` (`?before=<id>`), not by page number: new messages keep arriving, and page numbers would shift and show the same message twice.
+
+| Collection | Index | Why |
+| --- | --- | --- |
+| Conversation | `key` (unique) | one chat per pair of users |
+| Conversation | `participants` + `updatedAt` | my inbox, most recent first |
+| Message | `conversation` + `_id` | a chat's messages, newest first, and "older than this id" |
+| Message | `conversation` + `sender` + `readAt` | unread counts and "mark as read" |
 
 ## Posts and drafts (Omar)
 

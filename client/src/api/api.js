@@ -1,7 +1,7 @@
 // The ONLY place in the frontend that talks to the server.
 // Pages and components call these functions; they never call fetch() themselves.
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
+export const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
 
 // ---- Temporary development authentication ----
 
@@ -411,4 +411,45 @@ export function resetPassword(code, newPassword) {
     method: 'POST',
     body: JSON.stringify({ code, newPassword }),
   });
+}
+
+// ---- Chat (Taher's endpoints). Live updates come from api/socket.js ----
+
+// My inbox: { chats: [{ id, otherUser, lastMessage, unreadCount, updatedAt }], page, hasMore }
+export function getChats(page = 1) {
+  return request(`/api/chats?page=${page}`);
+}
+
+// { count }: messages to me that I haven't read, for the navbar badge.
+export function getUnreadChatCount() {
+  return request('/api/chats/unread-count');
+}
+
+// Opens my chat with this user (makes it the first time). Returns the inbox row.
+export function startChat(username) {
+  return request('/api/chats', {
+    method: 'POST',
+    body: JSON.stringify({ username }),
+  });
+}
+
+export function getChat(chatId) {
+  return request(`/api/chats/${encodeURIComponent(chatId)}`);
+}
+
+// { messages (oldest → newest), hasMore }. before = the oldest message id I have.
+export function getMessages(chatId, before = '') {
+  const query = before ? `?before=${encodeURIComponent(before)}` : '';
+  return request(`/api/chats/${encodeURIComponent(chatId)}/messages${query}`);
+}
+
+export function sendMessage(chatId, body) {
+  return request(`/api/chats/${encodeURIComponent(chatId)}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  });
+}
+
+export function markChatRead(chatId) {
+  return request(`/api/chats/${encodeURIComponent(chatId)}/read`, { method: 'POST' });
 }

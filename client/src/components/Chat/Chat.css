@@ -1,0 +1,210 @@
+/* ---------- shared ---------- */
+.chat-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.chat-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  padding: 0 var(--space-3);
+}
+
+/* The orange number: unread messages. */
+.chat-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- inbox ---------- */
+.chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.chat-list-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.chat-list-new > :first-child {
+  flex: 1;
+}
+
+.chat-list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.chat-list-item:hover {
+  background: var(--color-bg-hover);
+}
+
+.chat-list-item-active {
+  background: var(--color-bg-secondary);
+}
+
+.chat-list-text {
+  flex: 1;
+  min-width: 0; /* lets the preview be cut with "..." instead of stretching the row */
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-list-top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.chat-list-name {
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.chat-list-preview {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- open chat ---------- */
+.chat-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.chat-window-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* The back arrow is only needed on phones (the list is hidden there). */
+.chat-back {
+  display: none;
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: var(--font-size-lg);
+}
+
+@media (max-width: 767px) {
+  .chat-back {
+    display: inline;
+  }
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto; /* only the messages scroll; the header and send box stay put */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.chat-row {
+  align-self: flex-start;
+  max-width: 75%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.chat-row-mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.chat-bubble {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+  white-space: pre-wrap; /* keep the new lines made with Shift + Enter */
+  overflow-wrap: anywhere; /* a very long word or link can't push the bubble off screen */
+}
+
+.chat-bubble-mine {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.chat-typing {
+  align-self: flex-start;
+  font-style: italic;
+}
+
+.chat-send {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.chat-send-input {
+  flex: 1;
+  resize: none;
+  max-height: 120px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font: inherit;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* ---------- navbar button ---------- */
+.chat-nav-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+}
+
+.chat-nav-button:hover {
+  background: var(--color-bg-hover);
+}
+
+.chat-nav-button .chat-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+}

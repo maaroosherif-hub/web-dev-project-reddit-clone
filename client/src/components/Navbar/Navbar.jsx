@@ -5,6 +5,7 @@ import { Button } from '../ui/Button/Button.jsx';
 import { Avatar } from '../ui/Avatar/Avatar.jsx';
 import { Dropdown } from '../ui/Dropdown/Dropdown.jsx';
 import { getSearchSuggestions } from '../../api/api.js';
+import { ChatNavButton } from '../Chat/ChatNavButton.jsx';
 import './Navbar.css';
 
 export function Navbar({ onMenuClick }) {
@@ -192,6 +193,8 @@ export function Navbar({ onMenuClick }) {
       >
         + <span className="navbar-create-text">Create</span>
       </Button>
+
+      <ChatNavButton />
 
       {user ? (
         <Dropdown

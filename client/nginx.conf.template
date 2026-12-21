@@ -14,6 +14,18 @@ server {
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
   }
 
+  # The chat's live connection (socket.io). It starts as a normal request and then
+  # "upgrades" to a WebSocket that stays open. nginx only passes the upgrade on with
+  # HTTP/1.1 and these two headers.
+  location /socket.io/ {
+    proxy_pass http://${API_HOST};
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 1h; # an open chat can be quiet for a long time
+  }
+
   # React Router: a URL like /r/webdev isn't a real file, so send index.html
   # and let React show the right page.
   location / {

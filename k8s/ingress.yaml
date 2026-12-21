@@ -1,5 +1,6 @@
 # The front door of the cluster. One address (http://localhost:8081) for everything:
-#   /api/...  → the server Service
+#   /api/...       → the server Service
+#   /socket.io/... → the server Service (chat; ingress-nginx passes WebSockets on by itself)
 #   anything else → the website Service
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -12,6 +13,13 @@ spec:
     - http:
         paths:
           - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: server
+                port:
+                  number: 5000
+          - path: /socket.io
             pathType: Prefix
             backend:
               service:

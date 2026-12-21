@@ -1,0 +1,1675 @@
+{
+  "info": {
+    "name": "Reddit Clone - Chat",
+    "description": "Direct messages API (Taher). Run in order. The first folder signs up (or logs in) three test accounts and keeps their tokens. Set baseUrl first (port 5001 if your Mac uses 5000 for AirPlay).\n\nLive updates (new message, typing, read) come through socket.io, not these requests. To see them, open the website as two users.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Setup: log in",
+      "description": "Signs up (or logs in) 3 test users: alice and bob chat, carol is an outsider.",
+      "item": [
+        {
+          "name": "Sign up alice (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{aliceUsername}}\",\n  \"email\": \"{{aliceUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/signup",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{aliceUsername}}\",\n  \"email\": \"{{aliceUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That username is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('aliceToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('aliceUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in alice (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"{{aliceUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"{{aliceUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"<the login token>\",\n  \"user\": {\n    \"username\": \"postman_alice\",\n    \"email\": \"postman_alice@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T19:12:30.740Z\",\n    \"updatedAt\": \"2026-12-21T19:12:30.740Z\",\n    \"id\": \"6b297a1ea02bd94e1faa0e29\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('aliceToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('aliceUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign up bob (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{bobUsername}}\",\n  \"email\": \"{{bobUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/signup",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{bobUsername}}\",\n  \"email\": \"{{bobUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That username is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('bobToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('bobUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in bob (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"{{bobUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"{{bobUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"<the login token>\",\n  \"user\": {\n    \"username\": \"postman_bob\",\n    \"email\": \"postman_bob@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T19:12:31.486Z\",\n    \"updatedAt\": \"2026-12-21T19:12:31.486Z\",\n    \"id\": \"6b297a1fa02bd94e1faa0e2a\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('bobToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('bobUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign up carol (201, or 409 if it exists)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{carolUsername}}\",\n  \"email\": \"{{carolUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/signup",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{carolUsername}}\",\n  \"email\": \"{{carolUsername}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"That username is taken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 409', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('carolToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('carolUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in carol (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"emailOrUsername\": \"{{carolUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/auth/login",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"emailOrUsername\": \"{{carolUsername}}\",\n  \"password\": \"{{password}}\"\n}"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"token\": \"<the login token>\",\n  \"user\": {\n    \"username\": \"postman_carol\",\n    \"email\": \"postman_carol@example.com\",\n    \"displayName\": \"\",\n    \"bio\": \"\",\n    \"avatarUrl\": \"\",\n    \"createdAt\": \"2026-12-21T19:12:32.222Z\",\n    \"updatedAt\": \"2026-12-21T19:12:32.222Z\",\n    \"id\": \"6b297a20a02bd94e1faa0e2b\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "// Keep the token and id for the next requests.",
+                  "if (pm.response.json().token) {",
+                  "  pm.collectionVariables.set('carolToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('carolUserId', pm.response.json().user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Start a chat with bob (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{bobUsername}}\"\n}"
+        },
+        "description": "Opens alice's chat with bob. The first time it makes the chat; after that it returns the same one. `u/bob` works too."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{bobUsername}}\"\n}"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b297a207f7730c1068cc331\",\n  \"otherUser\": {\n    \"id\": \"6b297a1fa02bd94e1faa0e2a\",\n    \"username\": \"postman_bob\",\n    \"avatarUrl\": \"\"\n  },\n  \"lastMessage\": {\n    \"body\": \"Hi bob!\",\n    \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n    \"createdAt\": \"2026-12-21T19:12:32.657Z\"\n  },\n  \"unreadCount\": 0,\n  \"updatedAt\": \"2026-12-21T19:12:40.448Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const chat = pm.response.json();",
+              "pm.test('the other user is bob', () => pm.expect(chat.otherUser.username).to.eql(pm.collectionVariables.get('bobUsername')));",
+              "pm.test('has an unread count', () => pm.expect(chat.unreadCount).to.be.a('number'));",
+              "pm.collectionVariables.set('chatId', chat.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start it again: same chat (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"u/{{bobUsername}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"u/{{bobUsername}}\"\n}"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b297a207f7730c1068cc331\",\n  \"otherUser\": {\n    \"id\": \"6b297a1fa02bd94e1faa0e2a\",\n    \"username\": \"postman_bob\",\n    \"avatarUrl\": \"\"\n  },\n  \"lastMessage\": {\n    \"body\": \"Hi bob!\",\n    \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n    \"createdAt\": \"2026-12-21T19:12:32.657Z\"\n  },\n  \"unreadCount\": 0,\n  \"updatedAt\": \"2026-12-21T19:12:40.458Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('same chat id', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('chatId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bob starts it: still the same chat (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bobToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{aliceUsername}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bobToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{aliceUsername}}\"\n}"
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b297a207f7730c1068cc331\",\n  \"otherUser\": {\n    \"id\": \"6b297a1ea02bd94e1faa0e29\",\n    \"username\": \"postman_alice\",\n    \"avatarUrl\": \"\"\n  },\n  \"lastMessage\": {\n    \"body\": \"Hi bob!\",\n    \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n    \"createdAt\": \"2026-12-21T19:12:32.657Z\"\n  },\n  \"unreadCount\": 0,\n  \"updatedAt\": \"2026-12-21T19:12:40.466Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('same chat id', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('chatId')));",
+              "pm.test('the other user is alice', () => pm.expect(pm.response.json().otherUser.username).to.eql(pm.collectionVariables.get('aliceUsername')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start a chat with myself (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{aliceUsername}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{aliceUsername}}\"\n}"
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"You can't message yourself\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "pm.test('message', () => pm.expect(pm.response.json().message).to.eql(\"You can't message yourself\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start a chat with nobody (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"  \"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"  \"\n}"
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Who do you want to message?\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start a chat with an unknown user (404)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"no_such_user_404\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"no_such_user_404\"\n}"
+            }
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"User not found\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));",
+              "pm.test('message', () => pm.expect(pm.response.json().message).to.eql('User not found'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start a chat as a guest (401)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{bobUsername}}\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{bobUsername}}\"\n}"
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"You need to log in\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alice sends a message (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}/messages",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"  Hi bob!  \"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"  Hi bob!  \"\n}"
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"conversation\": \"6b297a207f7730c1068cc331\",\n  \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n  \"body\": \"Hi bob!\",\n  \"readAt\": null,\n  \"createdAt\": \"2026-12-21T19:12:40.488Z\",\n  \"updatedAt\": \"2026-12-21T19:12:40.488Z\",\n  \"id\": \"6b297a28a02bd94e1faa0e31\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "const msg = pm.response.json();",
+              "pm.test('body is trimmed', () => pm.expect(msg.body).to.eql('Hi bob!'));",
+              "pm.test('sender is alice', () => pm.expect(msg.sender).to.eql(pm.collectionVariables.get('aliceUserId')));",
+              "pm.test('not read yet', () => pm.expect(msg.readAt).to.eql(null));",
+              "pm.collectionVariables.set('messageId', msg.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Send an empty message (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}/messages",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"   \"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"   \"\n}"
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Message is empty\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Carol sends to their chat (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{carolToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}/messages",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"body\": \"let me in\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "403 Forbidden",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{carolToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"let me in\"\n}"
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"This isn't your chat\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Carol reads their messages (403)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{carolToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}/messages"
+      },
+      "response": [
+        {
+          "name": "403 Forbidden",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{carolToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/messages"
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"This isn't your chat\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A chat that doesn't exist (404)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/000000000000000000000000/messages"
+      },
+      "response": [
+        {
+          "name": "404 Not Found",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/000000000000000000000000/messages"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Chat not found\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A chat with an invalid id (400)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/not-an-id"
+      },
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/not-an-id"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Invalid id\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bob's unread count (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bobToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/unread-count"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bobToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/unread-count"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"count\": 1\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('at least 1 unread', () => pm.expect(pm.response.json().count).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bob's inbox shows the chat (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bobToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats",
+        "description": "Most recently active chat first. `?page=2` for the next 20."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bobToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"chats\": [\n    {\n      \"id\": \"6b297a207f7730c1068cc331\",\n      \"otherUser\": {\n        \"id\": \"6b297a1ea02bd94e1faa0e29\",\n        \"username\": \"postman_alice\",\n        \"avatarUrl\": \"\"\n      },\n      \"lastMessage\": {\n        \"body\": \"Hi bob!\",\n        \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n        \"createdAt\": \"2026-12-21T19:12:40.488Z\"\n      },\n      \"unreadCount\": 1,\n      \"updatedAt\": \"2026-12-21T19:12:40.489Z\"\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const chat = pm.response.json().chats.find((c) => c.id === pm.collectionVariables.get('chatId'));",
+              "pm.test('chat is in the inbox', () => pm.expect(chat).to.be.a('object'));",
+              "pm.test('last message is alice\\'s', () => pm.expect(chat.lastMessage.body).to.eql('Hi bob!'));",
+              "pm.test('unread', () => pm.expect(chat.unreadCount).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat header (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bobToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bobToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6b297a207f7730c1068cc331\",\n  \"otherUser\": {\n    \"id\": \"6b297a1ea02bd94e1faa0e29\",\n    \"username\": \"postman_alice\",\n    \"avatarUrl\": \"\"\n  },\n  \"lastMessage\": {\n    \"body\": \"Hi bob!\",\n    \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n    \"createdAt\": \"2026-12-21T19:12:40.488Z\"\n  },\n  \"unreadCount\": 1,\n  \"updatedAt\": \"2026-12-21T19:12:40.489Z\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('other user is alice', () => pm.expect(pm.response.json().otherUser.username).to.eql(pm.collectionVariables.get('aliceUsername')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messages, newest 30 (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bobToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}/messages",
+        "description": "Oldest to newest. If hasMore is true, ask again with `?before=<id of the first message>`."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bobToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/messages"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"messages\": [\n    {\n      \"conversation\": \"6b297a207f7730c1068cc331\",\n      \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n      \"body\": \"Hi bob!\",\n      \"readAt\": \"2026-12-21T19:12:32.721Z\",\n      \"createdAt\": \"2026-12-21T19:12:32.657Z\",\n      \"updatedAt\": \"2026-12-21T19:12:32.721Z\",\n      \"id\": \"6b297a20a02bd94e1faa0e2c\"\n    },\n    {\n      \"conversation\": \"6b297a207f7730c1068cc331\",\n      \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n      \"body\": \"Hi bob!\",\n      \"readAt\": null,\n      \"createdAt\": \"2026-12-21T19:12:40.488Z\",\n      \"updatedAt\": \"2026-12-21T19:12:40.488Z\",\n      \"id\": \"6b297a28a02bd94e1faa0e31\"\n    }\n  ],\n  \"hasMore\": false\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json();",
+              "pm.test('newest message is last', () => pm.expect(data.messages[data.messages.length - 1].id).to.eql(pm.collectionVariables.get('messageId')));",
+              "pm.test('has hasMore', () => pm.expect(data.hasMore).to.be.a('boolean'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messages older than one (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bobToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}/messages?before={{messageId}}"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bobToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/messages?before={{messageId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"messages\": [\n    {\n      \"conversation\": \"6b297a207f7730c1068cc331\",\n      \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n      \"body\": \"Hi bob!\",\n      \"readAt\": \"2026-12-21T19:12:32.721Z\",\n      \"createdAt\": \"2026-12-21T19:12:32.657Z\",\n      \"updatedAt\": \"2026-12-21T19:12:32.721Z\",\n      \"id\": \"6b297a20a02bd94e1faa0e2c\"\n    }\n  ],\n  \"hasMore\": false\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('the message itself is not included', () => pm.expect(pm.response.json().messages.map((m) => m.id)).to.not.include(pm.collectionVariables.get('messageId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bob marks the chat as read (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bobToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}/read"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bobToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/read"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"conversationId\": \"6b297a207f7730c1068cc331\",\n  \"readCount\": 1\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('marked at least 1', () => pm.expect(pm.response.json().readCount).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Nothing unread in that chat now (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{bobToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bobToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"chats\": [\n    {\n      \"id\": \"6b297a207f7730c1068cc331\",\n      \"otherUser\": {\n        \"id\": \"6b297a1ea02bd94e1faa0e29\",\n        \"username\": \"postman_alice\",\n        \"avatarUrl\": \"\"\n      },\n      \"lastMessage\": {\n        \"body\": \"Hi bob!\",\n        \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n        \"createdAt\": \"2026-12-21T19:12:40.488Z\"\n      },\n      \"unreadCount\": 0,\n      \"updatedAt\": \"2026-12-21T19:12:40.489Z\"\n    }\n  ],\n  \"page\": 1,\n  \"hasMore\": false\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const chat = pm.response.json().chats.find((c) => c.id === pm.collectionVariables.get('chatId'));",
+              "pm.test('unreadCount is 0', () => pm.expect(chat.unreadCount).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alice sees it was read (200)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{aliceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats/{{chatId}}/messages"
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{aliceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats/{{chatId}}/messages"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"messages\": [\n    {\n      \"conversation\": \"6b297a207f7730c1068cc331\",\n      \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n      \"body\": \"Hi bob!\",\n      \"readAt\": \"2026-12-21T19:12:32.721Z\",\n      \"createdAt\": \"2026-12-21T19:12:32.657Z\",\n      \"updatedAt\": \"2026-12-21T19:12:32.721Z\",\n      \"id\": \"6b297a20a02bd94e1faa0e2c\"\n    },\n    {\n      \"conversation\": \"6b297a207f7730c1068cc331\",\n      \"sender\": \"6b297a1ea02bd94e1faa0e29\",\n      \"body\": \"Hi bob!\",\n      \"readAt\": \"2026-12-21T19:12:40.541Z\",\n      \"createdAt\": \"2026-12-21T19:12:40.488Z\",\n      \"updatedAt\": \"2026-12-21T19:12:40.541Z\",\n      \"id\": \"6b297a28a02bd94e1faa0e31\"\n    }\n  ],\n  \"hasMore\": false\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const mine = pm.response.json().messages.find((m) => m.id === pm.collectionVariables.get('messageId'));",
+              "pm.test('readAt is set', () => pm.expect(mine.readAt).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inbox with a fake login token (401)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer not-a-real-token"
+          }
+        ],
+        "url": "{{baseUrl}}/api/chats"
+      },
+      "response": [
+        {
+          "name": "401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer not-a-real-token"
+              }
+            ],
+            "url": "{{baseUrl}}/api/chats"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Your session has expired. Please log in again.\"\n}"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "aliceUsername",
+      "value": "postman_alice"
+    },
+    {
+      "key": "bobUsername",
+      "value": "postman_bob"
+    },
+    {
+      "key": "carolUsername",
+      "value": "postman_carol"
+    },
+    {
+      "key": "password",
+      "value": "postman-test-123"
+    },
+    {
+      "key": "aliceToken",
+      "value": ""
+    },
+    {
+      "key": "bobToken",
+      "value": ""
+    },
+    {
+      "key": "carolToken",
+      "value": ""
+    },
+    {
+      "key": "aliceUserId",
+      "value": ""
+    },
+    {
+      "key": "bobUserId",
+      "value": ""
+    },
+    {
+      "key": "carolUserId",
+      "value": ""
+    },
+    {
+      "key": "chatId",
+      "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    }
+  ]
+}
