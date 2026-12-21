@@ -16,6 +16,8 @@ erDiagram
     USER ||--o{ POST : writes
     USER ||--o{ DRAFT : "keeps (private)"
     COMMUNITY |o--o{ DRAFT : "meant for"
+    USER ||--o{ VOTE : casts
+    POST ||--o{ VOTE : receives
 
     COMMUNITY {
         ObjectId _id PK
@@ -87,6 +89,12 @@ erDiagram
         date createdAt "when it was saved"
         date updatedAt
     }
+    VOTE {
+        ObjectId _id PK
+        ObjectId user FK "User who voted"
+        ObjectId post FK "Post that was voted on"
+        number value "1 = upvote, -1 = downvote (never 0)"
+    }
 ```
 
 ## Communities and saved posts (Taher)
@@ -122,5 +130,16 @@ erDiagram
 | Post | `author` + `createdAt` | newest posts of a user (profile page) |
 | Post | `title` + `body` (text) | search |
 | Draft | `author` + `updatedAt` | my drafts, last saved first |
+
+## Voting (Joe)
+
+- **Vote** means "this user voted on this post". `value` is `1` (upvote) or `-1` (downvote). Taking a vote back **deletes** the document, so `0` is never stored. Switching a vote updates the same document.
+- **One vote per user per post** is enforced by the database itself with a unique index, so even simultaneous requests can't create a second vote.
+- **`Post.score`** is changed with `$inc` by the difference between the new and old vote (for example up to down is -2), so the score is never recounted. The feed reads each post's own vote from this collection (`userVote`).
+
+| Collection | Index | Why |
+| --- | --- | --- |
+| Vote | `user` + `post` (unique) | one vote per user per post; finds my vote on a post |
+
 
 `User` (Team 2) is shown without fields until Team 2 adds them.
