@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { getMyCommunities } from '../../api/api.js';
 import { CreateCommunityModal } from '../CreateCommunityModal/CreateCommunityModal.jsx';
+import { Avatar } from '../ui/Avatar/Avatar.jsx';
 import './LeftSidebar.css';
 
 // The menu on the left.
@@ -90,6 +91,7 @@ export function LeftSidebar({ isOpen, onClose, communitiesVersion, onCommunityCr
                 className={linkClass}
                 onClick={onClose}
               >
+                <Avatar src={community.iconUrl} name={community.name} size={24} />
                 r/{community.name}
               </NavLink>
             ))

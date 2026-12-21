@@ -1,5 +1,14 @@
 import mongoose from '../config/mongoose.js';
 
+// Empty is allowed (no picture). Otherwise it must be a web link.
+const pictureUrl = (label) => ({
+  type: String,
+  trim: true,
+  maxlength: [500, `${label} link must be at most 500 characters`],
+  match: [/^(https?:\/\/\S+)?$/, `${label} must be a link starting with http:// or https://`],
+  default: '',
+});
+
 // One rule. _id: false because a rule is only ever used inside its community.
 const ruleSchema = new mongoose.Schema(
   {
@@ -40,8 +49,8 @@ const communitySchema = new mongoose.Schema(
       default: '',
     },
 
-    iconUrl: { type: String, default: '' },
-    bannerUrl: { type: String, default: '' },
+    iconUrl: pictureUrl('Icon'),
+    bannerUrl: pictureUrl('Banner'),
 
     // The user who created the community. The creator is its moderator.
     creator: {

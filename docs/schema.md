@@ -16,8 +16,8 @@ erDiagram
         ObjectId _id PK
         string name UK "3-21 chars, lowercase"
         string description "max 500"
-        string iconUrl
-        string bannerUrl
+        string iconUrl "http(s) link or empty"
+        string bannerUrl "http(s) link or empty"
         ObjectId creator FK "User"
         Rule[] rules "max 15"
         number memberCount
