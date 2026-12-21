@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { getFeed, votePost } from '../../api/api.js';
-import { useRequireLogin } from '../../context/authContext.js';
+import { getFeed } from '../../api/api.js';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
 import { PostCard } from '../../components/posts/PostCard/PostCard.jsx';
 import { SortTabs } from '../../components/SortTabs/SortTabs.jsx';
-import { VoteButtons } from '../../components/VoteButtons/VoteButtons.jsx';
 import { Button } from '../../components/ui/Button/Button.jsx';
 import { Spinner } from '../../components/ui/Spinner/Spinner.jsx';
 import './HomePage.css';
@@ -18,12 +16,9 @@ export function HomePage() {
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [voteError, setVoteError] = useState('');
-  const requireLogin = useRequireLogin(); // logged out → opens the Log In popup instead
   const [reloadKey, setReloadKey] = useState(0); // bump it to load again ("Try again")
 
   const sentinelRef = useRef(null); // an empty div at the bottom of the list
-  const latestVote = useRef({}); // postId -> number of the newest vote request
 
   // Load the feed whenever sort, range or page changes.
   useEffect(() => {
@@ -80,42 +75,6 @@ export function HomePage() {
     setPage(1);
   }
 
-  function updatePost(id, changes) {
-    setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, ...changes } : p)));
-  }
-
-  // Click on an arrow: update the screen at once, then tell the server.
-  function handleVote(post, clicked) {
-    const oldVote = post.userVote ?? 0;
-    const oldScore = post.score;
-    const newVote = oldVote === clicked ? 0 : clicked; // clicking your own vote takes it back
-
-    // Only the newest request of this post may change the screen.
-    const requestNumber = (latestVote.current[post.id] || 0) + 1;
-    latestVote.current[post.id] = requestNumber;
-    setVoteError('');
-
-    // 1. instant guess
-    updatePost(post.id, {
-      score: oldScore + (newVote - oldVote),
-      userVote: newVote === 0 ? null : newVote,
-    });
-
-    // 2. server answer replaces the guess, or we roll back
-    votePost(post.id, newVote)
-      .then((result) => {
-        if (latestVote.current[post.id] === requestNumber) {
-          updatePost(post.id, { score: result.score, userVote: result.userVote });
-        }
-      })
-      .catch((err) => {
-        if (latestVote.current[post.id] === requestNumber) {
-          updatePost(post.id, { score: oldScore, userVote: oldVote === 0 ? null : oldVote });
-          setVoteError(err.message);
-        }
-      });
-  }
-
   return (
     <PageLayout aside={<p>About Reddit Clone</p>}>
       <div className="feed-toolbar">
@@ -134,22 +93,10 @@ export function HomePage() {
         )}
       </div>
 
-      {voteError && (
-        <p className="feed-error" role="alert">
-          Couldn't save your vote: {voteError}
-        </p>
-      )}
-
+      {/* The votes are inside PostCard (PostVote), like on every other page. */}
       {posts.map((post) => (
         <div className="feed-post" key={post.id}>
-          <VoteButtons
-            score={post.score}
-            userVote={post.userVote}
-            onVote={(value) => requireLogin(() => handleVote(post, value))}
-          />
-          <div className="feed-post-card">
-            <PostCard post={post} />
-          </div>
+          <PostCard post={post} />
         </div>
       ))}
 

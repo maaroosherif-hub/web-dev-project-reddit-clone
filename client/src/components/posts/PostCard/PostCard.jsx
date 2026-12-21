@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { timeAgo } from '../../../utils/timeAgo.js';
 import { linkDomain, safeHttpUrl } from '../../../utils/safeLink.js';
 import { MarkdownBody } from '../MarkdownBody/MarkdownBody.jsx';
+import { PostVote } from '../../VoteButtons/PostVote.jsx';
 import './PostCard.css';
 
 // One post's box. Used in two ways:
@@ -76,8 +77,12 @@ export function PostCard({ post, isFull = false, actions = null, menu = null, ed
       {editor ?? (post.body && <MarkdownBody text={post.body} isShort={!isFull} />)}
 
       <footer className="post-card-footer">
-        {/* Team 3 replaces this with their VoteButtons. */}
-        <span className="post-card-stat">{post.score} points</span>
+        {/* A deleted or removed post can't be voted on, so it only shows its score. */}
+        {post.isDeleted || post.isRemoved ? (
+          <span className="post-card-stat">{post.score} points</span>
+        ) : (
+          <PostVote post={post} />
+        )}
         <Link to={postUrl} className="post-card-stat">
           {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
         </Link>

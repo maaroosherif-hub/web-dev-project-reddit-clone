@@ -4,6 +4,7 @@ import Post from '../models/Post.js';
 import Comment from '../models/Comment.js';
 import { httpError } from '../utils/httpError.js';
 import { toPostListItem } from '../utils/postListItem.js';
+import { attachUserVotes } from '../utils/attachUserVotes.js';
 import { checkPassword } from '../utils/validation.js';
 
 const ITEMS_PER_PAGE = 10;
@@ -86,7 +87,8 @@ export async function getUserPosts(req, res, next) {
         return item;
       });
 
-    res.json({ posts, page, hasMore: found.length > ITEMS_PER_PAGE });
+    // userVote for the vote buttons (null for a guest).
+    res.json({ posts: await attachUserVotes(posts, req.user?.id), page, hasMore: found.length > ITEMS_PER_PAGE });
   } catch (err) {
     next(err);
   }

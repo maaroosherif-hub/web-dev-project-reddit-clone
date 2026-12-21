@@ -1,6 +1,7 @@
 import Community from '../models/Community.js';
 import Post from '../models/Post.js';
 import User from '../models/User.js';
+import { attachUserVotes } from '../utils/attachUserVotes.js';
 
 
 function mergeSearchResults(...resultArrays) {
@@ -265,8 +266,9 @@ export const searchPosts = async (req, res, next) => {
 
         const posts = await findMatchingPosts(query);
 
+        // userVote for the vote buttons (null for a guest)
         res.json({
-            posts: posts.map(formatSearchPost)
+            posts: await attachUserVotes(posts.map(formatSearchPost), req.user?.id)
         });
 
     } catch (error) {
@@ -351,7 +353,7 @@ export const searchMedia = async (req, res, next) => {
         const media = await findMatchingPosts(query, true);
 
         res.json({
-            media: media.map(formatSearchPost)
+            media: await attachUserVotes(media.map(formatSearchPost), req.user?.id)
         });
 
     } catch (error) {

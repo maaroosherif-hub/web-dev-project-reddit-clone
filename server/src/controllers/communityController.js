@@ -8,6 +8,7 @@ import SavedPost from '../models/SavedPost.js';
 import { httpError } from '../utils/httpError.js';
 import { isModerator, isBanned } from '../utils/moderation.js';
 import { toPostListItem } from '../utils/postListItem.js';
+import { attachUserVotes } from '../utils/attachUserVotes.js';
 
 const POSTS_PER_PAGE = 10;
 
@@ -166,7 +167,10 @@ export async function getCommunityPosts(req, res, next) {
       : [];
     const savedIds = new Set(saved.map((s) => s.post.toString()));
 
-    const posts = pagePosts.map((post) => ({ ...toPostListItem(post, community), isSaved: savedIds.has(post.id) }));
+    const posts = await attachUserVotes(
+      pagePosts.map((post) => ({ ...toPostListItem(post, community), isSaved: savedIds.has(post.id) })),
+      req.user?.id
+    );
 
     res.json({ posts, page, hasMore: found.length > POSTS_PER_PAGE });
   } catch (err) {

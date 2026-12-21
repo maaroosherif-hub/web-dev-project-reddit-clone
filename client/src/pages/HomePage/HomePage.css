@@ -16,15 +16,7 @@
 }
 
 .feed-post {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2, 8px);
   margin-bottom: var(--space-3, 12px);
-}
-
-.feed-post-card {
-  flex: 1;
-  min-width: 0;
 }
 
 .feed-message {

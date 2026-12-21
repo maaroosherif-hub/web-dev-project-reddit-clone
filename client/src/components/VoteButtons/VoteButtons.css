@@ -26,3 +26,27 @@
 .vote-buttons-down {
   color: var(--color-downvote);
 }
+
+/* Side by side, for a post's bottom bar. */
+.vote-buttons-row {
+  flex-direction: row;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-secondary);
+}
+
+.vote-buttons-row .vote-buttons-arrow {
+  font-size: var(--font-size-md);
+  border-radius: var(--radius-pill);
+}
+
+.post-vote {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.post-vote-error {
+  color: var(--color-danger);
+  font-weight: 400;
+}
