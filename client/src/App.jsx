@@ -4,7 +4,6 @@ import { useAuth } from './context/authContext.js';
 import { Spinner } from './components/ui/Spinner/Spinner.jsx';
 import { Navbar } from './components/Navbar/Navbar.jsx';
 import { LeftSidebar } from './components/LeftSidebar/LeftSidebar.jsx';
-import { DevUserBar } from './components/DevUserBar/DevUserBar.jsx';
 import { HomePage } from './pages/HomePage/HomePage.jsx';
 import { CommunityPage } from './pages/CommunityPage/CommunityPage.jsx';
 import { ModToolsPage } from './pages/ModToolsPage/ModToolsPage.jsx';
@@ -49,7 +48,6 @@ export default function App() {
   return (
     <>
       {/* DEV ONLY until Team 2's login exists: pick which test user you are. */}
-      {import.meta.env.DEV && <DevUserBar />}
       <Navbar onMenuClick={() => setIsDrawerOpen((open) => !open)} />
       {/* key: when it changes (log in, log out), React rebuilds everything inside,
           so the sidebar and the page load their data again as the new user. */}

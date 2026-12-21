@@ -1,6 +1,5 @@
 import express from 'express';
 import cors from 'cors';
-import path from 'node:path';
 import os from 'node:os';
 import communityRoutes from './routes/communityRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
@@ -37,11 +36,6 @@ app.use('/api/saved', savedPostRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/drafts', draftRoutes);
 app.use('/api/chats', chatRoutes);
-
-// A simple page for trying the API in the browser while developing.
-if (process.env.NODE_ENV !== 'production') {
-  app.use('/dev', express.static(path.join(import.meta.dirname, '../dev')));
-}
 
 app.use('/api', (req, res) => {
   res.status(404).json({ message: 'Not found' });

@@ -3,17 +3,6 @@
 
 export const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
 
-// ---- Temporary development authentication ----
-
-export function getDevUserId() {
-  return localStorage.getItem('devUserId') || '';
-}
-
-export function setDevUserId(id) {
-  if (id) localStorage.setItem('devUserId', id);
-  else localStorage.removeItem('devUserId');
-}
-
 // ---- Login token (Team 2) ----
 
 const TOKEN_KEY = 'token';
@@ -44,8 +33,6 @@ export function readToken(token) {
 async function request(path, options = {}) {
   const token = getToken();
 
-  const userId = readToken(token)?.id || getDevUserId();
-
   const isFormData = options.body instanceof FormData;
 
   const response = await fetch(`${BASE_URL}${path}`, {
@@ -53,7 +40,6 @@ async function request(path, options = {}) {
     headers: {
       ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(userId ? { 'x-user-id': userId } : {}),
       ...options.headers,
     },
   });
