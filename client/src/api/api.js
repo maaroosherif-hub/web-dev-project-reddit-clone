@@ -119,3 +119,11 @@ export function searchCommunities(query, signal) {
     { signal }
   );
 }
+
+
+export function searchPosts(query, signal) {
+  return request(
+    `/api/search/posts?q=${encodeURIComponent(query)}`,
+    { signal }
+  );
+}

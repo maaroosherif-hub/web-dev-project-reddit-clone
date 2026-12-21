@@ -1,4 +1,5 @@
 import Community from '../models/Community.js';
+import Post from '../models/Post.js';
 
 export const searchSuggestions = async (req, res, next) => {
     try {
@@ -77,6 +78,66 @@ export const searchCommunities = async (req, res, next) => {
                 iconUrl: community.iconUrl,
                 memberCount: community.memberCount
             }))
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+export const searchPosts = async (req, res, next) => {
+    try {
+        const q = req.query.q;
+
+        if (typeof q !== 'string' || q.trim().length > 100) {
+            return res.status(400).json({
+                message: 'Invalid search query'
+            });
+        }
+
+        const query = q.trim();
+
+        if (query.length < 2) {
+            return res.json({ posts: [] });
+        }
+        const posts = await Post.find({
+            $text: { $search: query },
+            isDeleted: false,
+            isRemoved: false
+        })
+            .select('_id type title body imageUrl url linkPreview community author score commentCount isEdited createdAt')
+            .sort({ relevance: { $meta: 'textScore' } })
+            .limit(20)
+            .populate('community', 'name iconUrl');
+        res.json({
+            posts: posts
+                .filter(post => post.community !== null)
+                .map(post => ({
+                    id: post._id.toString(),
+                    type: post.type,
+                    title: post.title,
+                    body: post.body,
+                    imageUrl: post.imageUrl,
+                    url: post.url,
+                    linkPreview: post.linkPreview ?? null,
+
+                    community: {
+                        id: post.community._id.toString(),
+                        name: post.community.name,
+                        iconUrl: post.community.iconUrl
+                    },
+
+                    author: {
+                        id: post.author.toString(),
+                        username: null
+                    },
+
+                    score: post.score,
+                    commentCount: post.commentCount,
+                    isEdited: post.isEdited,
+                    createdAt: post.createdAt
+                }))
         });
 
     } catch (error) {
