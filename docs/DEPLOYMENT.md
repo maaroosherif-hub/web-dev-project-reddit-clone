@@ -8,7 +8,8 @@ The app can run in 3 ways. You only need the first one to work on features.
 | Docker Compose | `docker compose up --build` | localhost:8080 | running everything with one command |
 | Kubernetes (kind) | see below | localhost:8081 | load balancing, self-healing, autoscaling |
 | Kubernetes on AWS (EKS) | see "Live on AWS (EKS)" | a public AWS address | real cluster (waits on the EC2 limit) |
-| Kubernetes on AWS Lightsail (k3s) | see "Live on AWS Lightsail (k3s)" | http://<static IP> | the live site |
+| Kubernetes on AWS Lightsail (k3s) | see "Live on AWS Lightsail (k3s)" | http://<static IP> | ready, blocked the same way on a new account |
+| kind + Cloudflare tunnel | see "Live from kind with a Cloudflare tunnel" | https://<random>.trycloudflare.com | the live site for the discussion |
 
 Nothing here changes how the app works on your laptop. These are extra files only.
 
@@ -99,7 +100,7 @@ Only the sensitive values are taken from it (database, login secret, Cloudinary 
 ```bash
 kubectl apply -f k8s/base/namespace.yaml
 kubectl create secret generic server-secrets -n reddit \
-  --from-env-file=<(grep -E '^(MONGODB_URI|JWT_SECRET|CLOUDINARY_URL)=' server/.env)
+  --from-env-file=<(grep -E '^(MONGODB_URI|JWT_SECRET|CLOUDINARY_URL|OPENAI_API_KEY)=' server/.env)
 ```
 
 When a new secret is added to `.env`, add it to the `grep`, delete the Secret
@@ -395,7 +396,7 @@ EC2 console and run the delete again.
 
 ## Live on AWS Lightsail (k3s)
 
-What we actually run live. A brand new AWS account starts with an EC2 limit of 0 vCPUs
+For when the account allows it. A brand new AWS account starts with an EC2 limit of 0 vCPUs
 ("Running On-Demand Standard instances"), so the EKS node groups above could not start a single
 server ("You've reached your quota for maximum Fleet Requests"). Raising it needs a support case,
 which can take a day. **Lightsail** is AWS's simple server service and has its own limits, so it
@@ -538,6 +539,74 @@ aws ecr delete-repository --repository-name reddit-client --force --region $REGI
 A static IP that is **not attached** to a server is billed, so release it too. Then check
 `aws lightsail get-instances --region $REGION` and `aws lightsail get-static-ips --region $REGION`
 are empty.
+
+## Live from kind with a Cloudflare tunnel
+
+What actually runs live for the discussion. Our AWS account is new, and AWS gives a new account
+0 servers until a person reviews it: EC2 ("Running On-Demand Standard instances" = 0 vCPUs, so the
+EKS nodes never started) and Lightsail ("maximum limit of Lightsail Instances: 0"). We asked for an
+increase (support case), but it can take a day.
+
+So the cluster is the kind cluster on the laptop (same manifests, 3 nodes, Ingress, autoscaler),
+and a Cloudflare quick tunnel gives it a public https address. No account and no open ports:
+cloudflared on the laptop opens an outgoing connection to Cloudflare, and visitors come in through it.
+
+```
+Browser → https://<random>.trycloudflare.com (Cloudflare)
+  → cloudflared on the laptop → localhost:8081 → kind → ingress-nginx
+      /api, /socket.io → Service "server" → the server pod → MongoDB Atlas
+      anything else    → Service "client" → a website pod (nginx)
+```
+
+It works with no code changes because the website calls `/api` and `/socket.io` on its own
+address (`VITE_API_URL` is empty in the image), and the Ingress has no host rule.
+
+### Steps
+
+1. The kind cluster as in "Kubernetes with kind" above (steps 1 to 5), with `OPENAI_API_KEY` in the secret.
+2. One server pod, so live chat and notifications reach everyone (see "Chat with several server pods").
+   `maxReplicas` matters too: a restart uses CPU, and the autoscaler would add pods again.
+
+```bash
+kubectl patch hpa server -n reddit -p '{"spec":{"minReplicas":1,"maxReplicas":1}}'
+kubectl scale deployment/server -n reddit --replicas=1
+```
+
+3. cloudflared (Cloudflare's release file; Homebrew builds it from source on an Intel Mac):
+
+```bash
+cd /tmp && curl -sLO https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-darwin-amd64.tgz
+tar -xzf cloudflared-darwin-amd64.tgz && sudo install -m 0755 cloudflared /usr/local/bin/cloudflared && cd -
+```
+
+4. Start the tunnel in its own terminal tab and leave it open. It prints the public address:
+
+```bash
+cloudflared tunnel --url http://localhost:8081
+```
+
+5. Tell the server its public address (CORS and the password reset link), in another tab:
+
+```bash
+export SITE=https://<the printed name>.trycloudflare.com
+kubectl patch configmap server-config -n reddit -p "{\"data\":{\"CLIENT_URL\":\"$SITE\"}}"
+kubectl rollout restart deployment/server -n reddit
+```
+
+6. Keep the laptop awake (charger in, lid open) and Docker Desktop running:
+
+```bash
+caffeinate -dimsu
+```
+
+### Good to know
+
+- The address changes every time cloudflared restarts: do step 5 again and share the new link.
+- It is only up while the laptop is on. For something permanent, use EKS or Lightsail once AWS
+  raises the limits; the steps above are ready and the manifests are the same.
+- For the autoscaling demo, `kubectl apply -k k8s/overlays/kind` brings back the normal HPA (3 to 8).
+  Run the patch in step 2 again afterwards.
+- To stop: Ctrl+C in the cloudflared tab, then `kind delete cluster --name reddit`.
 
 ## Problems we hit
 
