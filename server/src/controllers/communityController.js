@@ -19,14 +19,16 @@ function requireModerator(userId, community) {
   if (!isModerator(userId, community)) throw httpError(403, 'Only moderators can do that');
 }
 
-// POST /api/communities   body: { name, description }
+// POST /api/communities   body: { name, description, iconUrl, bannerUrl }
 export async function createCommunity(req, res, next) {
   try {
-    const { name, description } = req.body;
+    const { name, description, iconUrl, bannerUrl } = req.body;
 
     const community = await Community.create({
       name,
       description,
+      iconUrl,
+      bannerUrl,
       creator: req.user.id,
       memberCount: 1,
     });
@@ -186,16 +188,18 @@ export async function removeCommunityPost(req, res, next) {
   }
 }
 
-// PATCH /api/communities/:name   body: { description, rules }   moderator only
+// PATCH /api/communities/:name   body: { description, rules, iconUrl, bannerUrl }   moderator only
 export async function updateCommunity(req, res, next) {
   try {
     const community = await findByName(req.params.name);
     requireModerator(req.user.id, community);
 
-    // Only these two fields can be changed. The name never changes.
-    const { description, rules } = req.body;
+    // Only these fields can be changed. The name never changes.
+    const { description, rules, iconUrl, bannerUrl } = req.body;
     if (description !== undefined) community.description = description;
     if (rules !== undefined) community.rules = rules;
+    if (iconUrl !== undefined) community.iconUrl = iconUrl;
+    if (bannerUrl !== undefined) community.bannerUrl = bannerUrl;
 
     await community.save(); // save() runs the schema rules (maxlength, 15 rules...)
 

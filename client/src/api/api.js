@@ -81,7 +81,7 @@ export function removeCommunityPost(name, postId) {
   return request(`/api/communities/${encodeURIComponent(name)}/posts/${postId}/remove`, { method: 'POST' });
 }
 
-// Moderators only. changes: { description, rules }, send only what changed.
+// Moderators only. changes: { description, rules, iconUrl, bannerUrl }, send only what changed.
 export function updateCommunity(name, changes) {
   return request(`/api/communities/${encodeURIComponent(name)}`, { method: 'PATCH', body: JSON.stringify(changes) });
 }

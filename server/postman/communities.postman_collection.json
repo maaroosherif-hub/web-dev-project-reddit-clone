@@ -1070,6 +1070,200 @@
           ]
         },
         {
+          "name": "Set icon and banner (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('icon saved', () => pm.expect(pm.response.json().iconUrl).to.eql('https://picsum.photos/id/1/200'));",
+                  "pm.test('banner saved', () => pm.expect(pm.response.json().bannerUrl).to.eql('https://picsum.photos/id/10/1200/300'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"iconUrl\": \"https://picsum.photos/id/1/200\",\n  \"bannerUrl\": \"https://picsum.photos/id/10/1200/300\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}",
+            "description": "Moderator only. Links to pictures, starting with http:// or https://. Send an empty string to remove a picture."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"iconUrl\": \"https://picsum.photos/id/1/200\",\n  \"bannerUrl\": \"https://picsum.photos/id/10/1200/300\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"name\": \"postman_test\",\n  \"description\": \"Made by the Postman collection\",\n  \"iconUrl\": \"https://picsum.photos/id/1/200\",\n  \"bannerUrl\": \"https://picsum.photos/id/10/1200/300\",\n  \"creator\": \"64c000000000000000000001\",\n  \"memberCount\": 1,\n  \"rules\": [\n    {\n      \"title\": \"Be kind\",\n      \"description\": \"No insults.\"\n    },\n    {\n      \"title\": \"Stay on topic\",\n      \"description\": \"\"\n    }\n  ],\n  \"createdAt\": \"2026-12-21T01:18:52.900Z\",\n  \"id\": \"6b287e7cc7bef2a29053a9ba\",\n  \"isMember\": true,\n  \"isModerator\": true,\n  \"isBanned\": false\n}"
+            }
+          ]
+        },
+        {
+          "name": "Set an icon that isn't a link (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('says why', () => pm.expect(pm.response.json().message).to.eql('Icon must be a link starting with http:// or https://'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"iconUrl\": \"not a link\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}"
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"iconUrl\": \"not a link\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Icon must be a link starting with http:// or https://\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove icon and banner (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('no pictures', () => { pm.expect(pm.response.json().iconUrl).to.eql(''); pm.expect(pm.response.json().bannerUrl).to.eql(''); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{modUserId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"iconUrl\": \"\",\n  \"bannerUrl\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/api/communities/{{community}}"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-user-id",
+                    "value": "{{modUserId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"iconUrl\": \"\",\n  \"bannerUrl\": \"\"\n}"
+                },
+                "url": "{{baseUrl}}/api/communities/{{community}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"name\": \"postman_test\",\n  \"description\": \"Made by the Postman collection\",\n  \"iconUrl\": \"\",\n  \"bannerUrl\": \"\",\n  \"creator\": \"64c000000000000000000001\",\n  \"memberCount\": 1,\n  \"rules\": [\n    {\n      \"title\": \"Be kind\",\n      \"description\": \"No insults.\"\n    },\n    {\n      \"title\": \"Stay on topic\",\n      \"description\": \"\"\n    }\n  ],\n  \"createdAt\": \"2026-12-21T01:18:52.900Z\",\n  \"id\": \"6b287e7cc7bef2a29053a9ba\",\n  \"isMember\": true,\n  \"isModerator\": true,\n  \"isBanned\": false\n}"
+            }
+          ]
+        },
+        {
           "name": "Update as a normal user (403)",
           "event": [
             {

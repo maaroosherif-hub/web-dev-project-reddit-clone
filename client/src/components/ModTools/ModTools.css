@@ -62,3 +62,28 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+
+/* AppearanceEditor: a small copy of the community header */
+.mod-tools-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: var(--space-3);
+}
+
+.mod-tools-preview-banner {
+  align-self: stretch;
+  height: 80px;
+  margin-left: calc(-1 * var(--space-3));
+  margin-bottom: -16px; /* the icon overlaps the banner, like on the community page */
+  border-radius: var(--radius-md);
+  background: var(--color-bg-hover);
+  overflow: hidden;
+}
+
+.mod-tools-preview-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
