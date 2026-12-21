@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getFeed, votePost } from '../../api/api.js';
+import { useRequireLogin } from '../../context/authContext.js';
 import { PageLayout } from '../../components/PageLayout/PageLayout.jsx';
 import { PostCard } from '../../components/posts/PostCard/PostCard.jsx';
 import { SortTabs } from '../../components/SortTabs/SortTabs.jsx';
@@ -18,6 +19,7 @@ export function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [voteError, setVoteError] = useState('');
+  const requireLogin = useRequireLogin(); // logged out → opens the Log In popup instead
   const [reloadKey, setReloadKey] = useState(0); // bump it to load again ("Try again")
 
   const sentinelRef = useRef(null); // an empty div at the bottom of the list
@@ -143,7 +145,7 @@ export function HomePage() {
           <VoteButtons
             score={post.score}
             userVote={post.userVote}
-            onVote={(value) => handleVote(post, value)}
+            onVote={(value) => requireLogin(() => handleVote(post, value))}
           />
           <div className="feed-post-card">
             <PostCard post={post} />
