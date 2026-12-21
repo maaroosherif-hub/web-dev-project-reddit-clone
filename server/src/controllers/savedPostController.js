@@ -16,7 +16,13 @@ export async function getSavedPosts(req, res, next) {
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * POSTS_PER_PAGE)
       .limit(POSTS_PER_PAGE + 1)
-      .populate({ path: 'post', populate: { path: 'community', select: 'name iconUrl' } });
+      .populate({
+        path: 'post',
+        populate: [
+          { path: 'community', select: 'name iconUrl' },
+          { path: 'author', select: 'username' },
+        ],
+      });
 
     // Deleted and removed posts are left out, like in the community list.
     // So a page can have fewer than 10, but the next page is still right.

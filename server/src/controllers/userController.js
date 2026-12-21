@@ -82,7 +82,7 @@ export async function getUserPosts(req, res, next) {
       .filter((post) => post.community) // its community was deleted → skip it
       .map((post) => {
         const item = toPostListItem(post, post.community);
-        // toPostListItem doesn't know usernames yet, but we do: it's this user.
+        // We already have this user, so no populate needed here.
         item.author = { id: user.id, username: user.username };
         return item;
       });

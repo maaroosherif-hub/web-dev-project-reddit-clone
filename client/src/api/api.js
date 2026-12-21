@@ -35,14 +35,20 @@ async function request(path, options = {}) {
 
   const isFormData = options.body instanceof FormData;
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+  let response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      ...options,
+      headers: {
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    // fetch only throws when there is no answer at all (server down, no internet).
+    throw new Error("Can't reach the server. Check your connection and try again.");
+  }
 
   const data = await response.json().catch(() => null);
 
